@@ -1,7 +1,7 @@
 import * as pulumi from "@pulumi/pulumi";
 import { ZoAuthConfig } from "../client";
 import { ZoConnection } from "../resources/connections";
-import { ZoGrant } from "../resources/identity";
+import { ZoGrant, resolveWorkspaceMembersGroupId } from "../resources/identity";
 import { ZoKnowledgeFile } from "../resources/knowledge";
 import { ZoMachineImage } from "../resources/machine-images";
 import { ZoMachine, ZoMachineOutboundPolicy, ZoVisibility } from "../resources/machines";
@@ -14,9 +14,24 @@ export interface PersonalCoderArgs {
   description?: string;
   /**
    * Visibility for the coder machine, snapshot image, and any clones.
-   * Defaults to `"protected"` so personal CLI logins stay private to the owner.
+   * Defaults to `"protected"` so personal CLI logins stay private to the owner
+   * (workspace-wide grants—including other Workspace owners—cannot cross `protected`).
    */
   visibility?: ZoVisibility;
+  /**
+   * When `visibility` is `"protected"`, grant the built-in `Workspace members` group
+   * narrow view-only metadata access (`policy_zo_machines_view`, `policy_zo_machine_images_view`,
+   * and `policy_zo_connections_view`) so teammates can see that the system exists and read
+   * its self-documenting descriptions without being able to exec, read files, snapshot,
+   * use the image to boot machines, or use the GitHub PAT.
+   *
+   * Defaults to `true` when `visibility` is `"protected"`.
+   */
+  discoverableByWorkspace?: boolean;
+  /**
+   * Optional explicit `Workspace members` group ID (auto-resolved via `zo.group.list` when omitted).
+   */
+  workspaceMembersGroupId?: pulumi.Input<string>;
   /**
    * Optional pre-baked snapshot image ID (e.g. from an earlier login + snapshot cycle).
    * When set, the primary machine and clones boot straight from this image.
@@ -82,10 +97,11 @@ export interface PersonalCoderArgs {
 /**
  * Reusable `PersonalCoder` ComponentResource.
  *
- * Provisions a serverless, cloneable personal coding machine on Zo — **protected by default** —
- * designed to hold your authenticated coding CLIs (`claude`, `codex`, `agy`), save a reusable
- * filesystem snapshot image once signed in, and inject GitHub pull/push/PR access strictly at
- * the outbound HTTPS proxy so your PAT never enters the machine or any saved image.
+ * Provisions a serverless, cloneable personal coding machine on Zo — **protected by default,
+ * with view-only workspace discoverability** — designed to hold your authenticated coding CLIs
+ * (`claude`, `codex`, `agy`), save a reusable filesystem snapshot image once signed in, and
+ * inject GitHub pull/push/PR access strictly at the outbound HTTPS proxy so your PAT never
+ * enters the machine or any saved image.
  */
 export class PersonalCoder extends pulumi.ComponentResource {
   public readonly baseImageId: pulumi.Output<string>;
@@ -106,11 +122,18 @@ export class PersonalCoder extends pulumi.ComponentResource {
 
     const childOpts: pulumi.CustomResourceOptions = { parent: this };
     const visibility: ZoVisibility = args.visibility ?? "protected";
+    const discoverable = visibility === "protected" && (args.discoverableByWorkspace ?? true);
     const vcpus = args.vcpus ?? 4;
     const memoryMib = args.memoryMib ?? 8192;
     const idleTimeoutSeconds = args.idleTimeoutSeconds ?? 3600;
     const maxRunSeconds = args.maxRunSeconds ?? 86400;
     const githubSlot = args.githubSlot ?? "GH_TOKEN";
+
+    const membersGroupId = discoverable
+      ? args.workspaceMembersGroupId
+        ? pulumi.output(args.workspaceMembersGroupId)
+        : resolveWorkspaceMembersGroupId(args.auth)
+      : undefined;
 
     // 1. Resolve the machine image (pre-baked snapshot > explicit base image > imported OCI base)
     if (args.snapshotImageId) {
@@ -124,7 +147,7 @@ export class PersonalCoder extends pulumi.ComponentResource {
         {
           auth: args.auth,
           displayName: `${args.name} base (${registryRef.split("/").pop()})`,
-          description: `Base OCI image for ${args.name}.`,
+          description: `Base OCI image (${registryRef}) for ${args.name}.`,
           visibility,
           source: { kind: "registry", ref: registryRef },
           adoptExisting: true,
@@ -143,7 +166,12 @@ export class PersonalCoder extends pulumi.ComponentResource {
         {
           auth: args.auth,
           displayName: `GitHub (${args.name})`,
-          description: `Protected fine-grained GitHub PAT for ${args.name} (injected via outbound proxy).`,
+          description:
+            `Protected fine-grained GitHub PAT for ${args.name}` +
+            (discoverable
+              ? " (workspace-viewable metadata only; usable only by the owner's protected coder machines)."
+              : ".") +
+            " Injected strictly at the outbound HTTPS proxy (github.com Basic + api.github.com Bearer) so the token never enters machine filesystems or snapshots.",
           visibility: "protected",
           domain: "github.com",
           values: { [githubSlot]: pulumi.secret(args.githubToken) },
@@ -156,6 +184,21 @@ export class PersonalCoder extends pulumi.ComponentResource {
       resolvedConnId = pulumi.output(args.githubConnectionId);
     }
     this.githubConnectionId = resolvedConnId;
+
+    if (membersGroupId && resolvedConnId) {
+      new ZoGrant(
+        `${name}-github-workspace-view`,
+        {
+          auth: args.auth,
+          assigneeType: "group",
+          assigneeId: membersGroupId,
+          scopeType: "connection",
+          scopeId: resolvedConnId,
+          policyIds: ["policy_zo_connections_view"],
+        },
+        childOpts,
+      );
+    }
 
     const buildOutboundPolicies = (
       connId?: pulumi.Output<string>,
@@ -187,15 +230,19 @@ export class PersonalCoder extends pulumi.ComponentResource {
       ...(args.environment || {}),
     };
 
+    const defaultMachineDesc =
+      `BYO-subscription personal coder machine (${visibility}` +
+      (discoverable ? "; workspace-viewable metadata only" : "") +
+      `). Serverless ${vcpus} vCPU / ${memoryMib} MiB VM (auto-stop after ${idleTimeoutSeconds}s idle, auto-wake) ` +
+      "for authenticated Claude Code, Codex, and Antigravity CLIs, with GitHub pull/push/PR auth injected strictly via outbound proxy.";
+
     // 3. Create the primary serverless coding machine (protected by default)
     const primaryMachine = new ZoMachine(
       `${name}-machine`,
       {
         auth: args.auth,
         displayName: args.name,
-        description:
-          args.description ??
-          "Personal serverless coding machine with authenticated CLIs and proxy-injected GitHub access.",
+        description: args.description ?? defaultMachineDesc,
         visibility,
         machineImageId: this.baseImageId,
         init: "none",
@@ -233,6 +280,23 @@ export class PersonalCoder extends pulumi.ComponentResource {
       );
     }
 
+    // 4b. Optional view-only workspace discovery on the protected primary machine
+    // (policy_zo_machines_view allows list metadata ONLY — never exec, read_bytes, list_files, or snapshot)
+    if (membersGroupId) {
+      new ZoGrant(
+        `${name}-machine-workspace-view`,
+        {
+          auth: args.auth,
+          assigneeType: "group",
+          assigneeId: membersGroupId,
+          scopeType: "machine",
+          scopeId: primaryMachine.machineId,
+          policyIds: ["policy_zo_machines_view"],
+        },
+        childOpts,
+      );
+    }
+
     // 5. Optionally capture a reusable filesystem snapshot once CLIs are signed in
     let cloneSourceImageId: pulumi.Output<string> | undefined = args.snapshotImageId
       ? pulumi.output(args.snapshotImageId)
@@ -245,8 +309,10 @@ export class PersonalCoder extends pulumi.ComponentResource {
           auth: args.auth,
           displayName: args.snapshotDisplayName ?? `${args.name} — signed-in coder snapshot`,
           description:
-            `Reusable ${visibility} filesystem snapshot of ${args.name} with signed-in coding CLIs and repos. ` +
-            "GitHub credentials are never baked in; each cloned machine uses its own outbound proxy policy.",
+            `Reusable ${visibility} BYO-subscription coder snapshot of ${args.name}` +
+            (discoverable ? " (workspace-viewable metadata only; usable only by owner)." : ".") +
+            " Contains pre-authenticated coding CLIs and repo checkout with zero GitHub PATs baked in; " +
+            "cloned machines receive GitHub access per machine via outbound_network_policies.",
           visibility,
           source: {
             kind: "machine_snapshot",
@@ -259,6 +325,21 @@ export class PersonalCoder extends pulumi.ComponentResource {
       );
       this.snapshotImageId = snapshot.machineImageId;
       cloneSourceImageId = snapshot.machineImageId;
+
+      if (membersGroupId) {
+        new ZoGrant(
+          `${name}-snapshot-workspace-view`,
+          {
+            auth: args.auth,
+            assigneeType: "group",
+            assigneeId: membersGroupId,
+            scopeType: "machine_image",
+            scopeId: snapshot.machineImageId,
+            policyIds: ["policy_zo_machine_images_view"],
+          },
+          childOpts,
+        );
+      }
     }
 
     // 6. Optionally spawn parallel ephemeral clones from the saved snapshot image
@@ -269,7 +350,9 @@ export class PersonalCoder extends pulumi.ComponentResource {
         {
           auth: args.auth,
           displayName: `${args.name}-${cloneLabel}`,
-          description: `Parallel workstream clone (${cloneLabel}) booted from ${args.name}'s saved image.`,
+          description:
+            `Parallel workstream clone (${cloneLabel}) booted from ${args.name}'s signed-in snapshot` +
+            (discoverable ? " (protected; workspace-viewable metadata only)." : "."),
           visibility,
           machineImageId: targetImage,
           init: "none",
@@ -305,6 +388,21 @@ export class PersonalCoder extends pulumi.ComponentResource {
           childOpts,
         );
       }
+
+      if (membersGroupId) {
+        new ZoGrant(
+          `${name}-clone-${cloneLabel}-workspace-view`,
+          {
+            auth: args.auth,
+            assigneeType: "group",
+            assigneeId: membersGroupId,
+            scopeType: "machine",
+            scopeId: cloneMachine.machineId,
+            policyIds: ["policy_zo_machines_view"],
+          },
+          childOpts,
+        );
+      }
     }
 
     // 7. Optional Knowledge runbook
@@ -318,10 +416,9 @@ export class PersonalCoder extends pulumi.ComponentResource {
           content: [
             `# ${args.name}`,
             "",
-            args.description ??
-              "Serverless personal coding machine with signed-in CLI subscriptions and proxy-injected GitHub access.",
+            args.description ?? defaultMachineDesc,
             "",
-            "- **Visibility:** `" + visibility + "`",
+            `- **Visibility:** \`${visibility}\`${discoverable ? " + workspace `View` metadata grants (`policy_zo_machines_view`, `policy_zo_machine_images_view`, `policy_zo_connections_view`)" : ""}`,
             `- **Sizing:** ${vcpus} vCPU / ${memoryMib} MiB RAM · idle stop ${idleTimeoutSeconds}s · auto-wake enabled`,
             "- **GitHub boundary:** Fine-grained PAT stays in a `protected` Zo Connection and is injected only by the outbound HTTPS proxy (`github.com` Basic + `api.github.com` Bearer). No PAT lives in the filesystem or snapshots.",
             "- **Cloning:** After installing and authenticating `claude`, `codex`, and `agy`, set `captureSnapshot: true` (or run `zo machine snapshot`) and add branch names to `clones` to spin up independent parallel workspaces.",

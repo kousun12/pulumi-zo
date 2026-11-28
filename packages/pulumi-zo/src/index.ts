@@ -21,6 +21,7 @@ export {
   ZoGrantScopeType,
   ZoServiceAccount,
   ZoServiceAccountArgs,
+  resolveWorkspaceMembersGroupId,
 } from "./resources/identity";
 export {
   ZoEvent,

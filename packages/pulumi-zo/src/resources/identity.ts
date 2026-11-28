@@ -259,3 +259,27 @@ export class ZoGrant extends pulumi.dynamic.Resource {
     super(grantProvider, name, { grantId: undefined, ...args }, opts, "zo", "Grant");
   }
 }
+
+/**
+ * Look up the built-in `"Workspace members"` group ID for the target Zo workspace.
+ * Useful when pairing `visibility: "protected"` personal resources with narrow
+ * workspace-wide `*_view` discovery grants.
+ */
+export function resolveWorkspaceMembersGroupId(
+  auth?: pulumi.Input<ZoAuthConfig>,
+): pulumi.Output<string> {
+  return pulumi.output(auth).apply(async (resolvedAuth) => {
+    const { client, workspaceId } = await getZoClient(resolvedAuth);
+    const listed = await client.call("zo.group.list", { workspace_id: workspaceId });
+    const groups: any[] = listed?.resources || listed?.groups || listed?.items || [];
+    const members = groups.find(
+      (g: any) => String(g?.display_name || "").toLowerCase() === "workspace members",
+    );
+    if (!members?.id) {
+      throw new Error(
+        `Could not find built-in "Workspace members" group in workspace ${workspaceId}. Pass workspaceMembersGroupId explicitly.`,
+      );
+    }
+    return String(members.id);
+  });
+}

@@ -22,7 +22,7 @@ This reference covers every Zo primitive wrapped by `@zo/pulumi`, how the provid
 | `ZoMachineImage` | `zo:MachineImage` | Yes | Yes | Yes | Yes | Yes | OCI registry imports (`adoptExisting`) and running-machine filesystem snapshots (`protected` default for snapshots) |
 | `ZoConnection` | `zo:Connection` | Yes | Yes | Yes | Yes | Yes | Vault-sealed named secret values or published definitions (`protected` default; values marked Pulumi secret) |
 | `ZoTask` | `zo:Task` | Yes | Yes | Yes | Yes | Yes | Tracked workspace tasks with status and body updates |
-| `PersonalCoder` | `ComponentResource` | Yes | Yes | Yes | Yes | Yes | Protected-by-default cloneable serverless coder: base image + machine + proxy-injected GitHub connection + snapshot + clones |
+| `PersonalCoder` | `ComponentResource` | Yes | Yes | Yes | Yes | Yes | Protected-by-default cloneable serverless coder with workspace `View`-only metadata discovery, proxy-injected GitHub PAT, snapshot, and clones |
 | `SlackAgentBridge` | `ComponentResource` | Yes | Yes | Yes | Yes | Yes | Reusable construct: signed Slack webhook + persistent thread session DB + async reply router |
 
 ## Authentication

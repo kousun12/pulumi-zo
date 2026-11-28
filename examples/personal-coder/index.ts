@@ -23,6 +23,8 @@ const stackName = pulumi.getStack();
 
 const coderName = cfg.get("name") || `personal-coder-${stackName}`;
 const visibility = (cfg.get("visibility") as ZoVisibility | undefined) || "protected";
+const discoverableByWorkspace = cfg.getBoolean("discoverableByWorkspace") ?? true;
+const workspaceMembersGroupId = cfg.get("workspaceMembersGroupId");
 const baseRegistryRef = cfg.get("baseRegistryRef") || "docker.io/library/node:22-bookworm";
 const baseImageId = cfg.get("baseImageId");
 const snapshotImageId = cfg.get("snapshotImageId");
@@ -37,9 +39,9 @@ const githubToken = cfg.getSecret("githubToken");
 const coder = new PersonalCoder("personal-coder", {
   auth,
   name: coderName,
-  description:
-    "Serverless personal coding machine with signed-in CLI subscriptions and proxy-injected GitHub access.",
   visibility,
+  discoverableByWorkspace,
+  ...(workspaceMembersGroupId ? { workspaceMembersGroupId } : {}),
   baseRegistryRef,
   ...(baseImageId ? { baseImageId } : {}),
   ...(snapshotImageId ? { snapshotImageId } : {}),
