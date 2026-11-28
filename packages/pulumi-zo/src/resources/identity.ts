@@ -105,6 +105,7 @@ export type ZoGrantAssigneeType =
   | "workflow"
   | "agent"
   | "service_account"
+  | "machine"
   | "user"
   | "group";
 
@@ -119,6 +120,8 @@ export type ZoGrantScopeType =
   | "schedule"
   | "event"
   | "machine"
+  | "machine_image"
+  | "connection"
   | "website";
 
 export interface ZoGrantArgs {
@@ -131,6 +134,8 @@ export interface ZoGrantArgs {
   roleIds?: pulumi.Input<pulumi.Input<string>[]>;
   activation?: pulumi.Input<"principal" | "credential">;
   expiresAt?: pulumi.Input<string>;
+  /** Personal connection IDs acknowledged when granting use access to a non-owner principal or workspace-visible machine. */
+  acknowledgeBoundAccounts?: pulumi.Input<pulumi.Input<string>[]>;
 }
 
 const grantProvider: pulumi.dynamic.ResourceProvider = {
@@ -165,6 +170,9 @@ const grantProvider: pulumi.dynamic.ResourceProvider = {
       ...(inputs.roleIds ? { role_ids: [...inputs.roleIds].sort() } : {}),
       ...(inputs.activation ? { activation: inputs.activation } : {}),
       ...(inputs.expiresAt ? { expires_at: inputs.expiresAt } : {}),
+      ...(inputs.acknowledgeBoundAccounts && inputs.acknowledgeBoundAccounts.length > 0
+        ? { acknowledge_bound_accounts: [...inputs.acknowledgeBoundAccounts] }
+        : {}),
     };
     const res = await client.call("zo.grant.create", payload);
     const grantId: string = res.id;

@@ -39,7 +39,22 @@ export {
 export { ZoAgent, ZoAgentArgs } from "./resources/agents";
 export { ZoWorkflow, ZoWorkflowArgs, ZoWorkflowGrantSpec } from "./resources/workflows";
 export { ZoWebsite, ZoWebsiteArgs, ZoWebsiteRouteSpec } from "./resources/websites";
-export { ZoMachine, ZoMachineArgs, ZoMachineGpuArgs } from "./resources/machines";
+export {
+  ZoMachine,
+  ZoMachineArgs,
+  ZoMachineGpuArgs,
+  ZoMachineOutboundPolicy,
+  ZoOutboundHeaderFormat,
+  ZoOutboundHeaderLocation,
+  ZoVisibility,
+} from "./resources/machines";
+export {
+  ZoMachineImage,
+  ZoMachineImageArgs,
+  ZoMachineImageSource,
+} from "./resources/machine-images";
+export { ZoConnection, ZoConnectionArgs } from "./resources/connections";
 export { ZoTask, ZoTaskArgs, ZoTaskStatus } from "./resources/tasks";
 
 export { SlackAgentBridge, SlackAgentBridgeArgs } from "./components/slack-agent-bridge";
+export { PersonalCoder, PersonalCoderArgs } from "./components/personal-coder";

@@ -10,7 +10,7 @@ This reference covers every Zo primitive wrapped by `@zo/pulumi`, how the provid
 | `ZoFolder` | `zo:Folder` | Yes | Yes | Yes | Replace | Yes | `zo.kb.list` refresh + purges trashed children before delete |
 | `ZoKnowledgeFile` | `zo:KnowledgeFile` | Yes | Yes | Yes | Yes | Yes | Live text read on refresh; supports `preserveIfModified` & `purgeOnDelete` |
 | `ZoServiceAccount` | `zo:ServiceAccount` | Yes | Yes | Yes | Replace | Yes | Least-privilege runtime identity for event & schedule subscriptions |
-| `ZoGrant` | `zo:Grant` | Yes | Yes | Yes | Yes | Yes | Full RBAC lifecycle including `zo.grant.update` and `zo.grant.revoke` |
+| `ZoGrant` | `zo:Grant` | Yes | Yes | Yes | Yes | Yes | Full RBAC lifecycle (`zo.grant.update` / `revoke`), machine assignees, connection/image scopes, and `acknowledgeBoundAccounts` |
 | `ZoEvent` | `zo:Event` | Yes | Yes | Yes | Yes | Yes | Typed CloudEvent schemas; auto-bumps `@vN` on retired-version 409 (`autoBumpVersion`) |
 | `ZoSubscription` | `zo:Subscription` | Yes | Yes | Yes | Yes | Yes | Supports `exact_event`, `generic_envelope`, filters, and `active`/`paused` lifecycle |
 | `ZoSchedule` | `zo:Schedule` | Yes | Yes | Yes | Yes | Yes | In-place `rrule`, `data`, and `paused`/`active` lifecycle updates |
@@ -18,8 +18,11 @@ This reference covers every Zo primitive wrapped by `@zo/pulumi`, how the provid
 | `ZoAgent` | `zo:Agent` | Yes | Yes | Yes | Yes | Yes | Model, reasoning, `systemPrompt`, `contextFiles`, `skillFiles`, live drift refresh |
 | `ZoWorkflow` | `zo:Workflow` | Yes | Yes | Yes | Yes | Yes | Auto-grants step target Functions/Agents before `publish` + `activate` (`autoGrantStepTargets`) |
 | `ZoWebsite` | `zo:Website` | Yes | Yes | Yes | Yes | Yes | Function, zero-compute Knowledge (`kbPath`), and Machine routes + clean unpublish/delete |
-| `ZoMachine` | `zo:Machine` | Yes | Yes | Yes | Yes | Yes | CPU/GPU cloud VMs with `desiredState: "running" \| "stopped"` + `destroy` |
+| `ZoMachine` | `zo:Machine` | Yes | Yes | Yes | Yes | Yes | CPU/GPU cloud VMs with `visibility`, `init`, `command`, `credentials`, `outboundNetworkPolicies`, and `running`/`stopped` lifecycle |
+| `ZoMachineImage` | `zo:MachineImage` | Yes | Yes | Yes | Yes | Yes | OCI registry imports (`adoptExisting`) and running-machine filesystem snapshots (`protected` default for snapshots) |
+| `ZoConnection` | `zo:Connection` | Yes | Yes | Yes | Yes | Yes | Vault-sealed named secret values or published definitions (`protected` default; values marked Pulumi secret) |
 | `ZoTask` | `zo:Task` | Yes | Yes | Yes | Yes | Yes | Tracked workspace tasks with status and body updates |
+| `PersonalCoder` | `ComponentResource` | Yes | Yes | Yes | Yes | Yes | Protected-by-default cloneable serverless coder: base image + machine + proxy-injected GitHub connection + snapshot + clones |
 | `SlackAgentBridge` | `ComponentResource` | Yes | Yes | Yes | Yes | Yes | Reusable construct: signed Slack webhook + persistent thread session DB + async reply router |
 
 ## Authentication
