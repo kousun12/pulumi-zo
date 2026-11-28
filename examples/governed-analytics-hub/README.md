@@ -2,8 +2,6 @@
 
 **Make answering a business question as easy as asking a teammate—without agents inventing conflicting numbers or falling for hidden data traps.**
 
-## Why You Should Care
-
 Every team wants an AI analyst that can answer *"How did retention move this week?"* in seconds. In practice, pointing a generic agent straight at a raw database backfires: two people ask slightly different questions and get two incompatible revenue numbers because nobody agreed on whether to exclude test accounts, refunds, or internal traffic.
 
 The Governed Analytics Hub solves this by separating **agreed definitions** from **ad-hoc answers**. Official metric definitions (and known data traps) live as human-reviewed Knowledge documents synced from Git, daily checks keep the numbers fresh, a strictly read-only Data Analyst Agent answers questions while citing exactly which definition it used, and a standing dashboard keeps the key metrics visible at a glance.

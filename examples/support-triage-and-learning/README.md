@@ -2,8 +2,6 @@
 
 **Resolve routine customer questions quickly, hand delicate conversations to humans with a ready-to-edit draft, and get smarter every Monday from how your team actually replies.**
 
-## Why You Should Care
-
 Customer support is where poorly designed AI hurts a company's reputation fastest. Fully automated bots sound robotic and mishandle angry or billing-sensitive customers, while purely manual queues bury small teams under repetitive questions that are already answered in the docs.
 
 This subsystem splits the job cleanly: **routine questions get fast answers grounded in verified docs, while anything delicate never auto-sends**—instead, it creates a tracked task for a human teammate with a thoughtful draft reply already attached. Then, every Monday morning, a separate learning reviewer compares the AI's drafts against what your team actually sent, distilling safe, verified facts back into the support handbook so the same mistake doesn't happen twice.

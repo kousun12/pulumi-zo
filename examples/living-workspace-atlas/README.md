@@ -2,8 +2,6 @@
 
 **A self-maintaining operating map of your entire company workspace—updated every morning by an agent that fixes the docs, never your production systems.**
 
-## Why You Should Care
-
 Every growing team hits the same wall: half a dozen automations, bots, schedules, and dashboards are running in production, and nobody can answer basic questions like *"What runs overnight?"*, *"Is that bot still turned on?"*, or *"Who should I ask before touching this?"* Static wikis go stale within two weeks because nobody has time to keep them honest.
 
 The Living Workspace Atlas flips documentation into a daily habit run by a strictly bounded **Librarian Agent**. Every morning, it checks what actually changed in the workspace, updates a clean, readable web portal hosted directly from Knowledge (zero build step, zero server to maintain), and opens a short clarifying question only when something genuinely can't be verified.

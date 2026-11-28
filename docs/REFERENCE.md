@@ -1,0 +1,40 @@
+# `@zo/pulumi` Technical Reference
+
+This reference covers every Zo primitive wrapped by `@zo/pulumi`, how the provider communicates with Zo, and the platform concurrency/lifecycle semantics handled under the hood.
+
+## Supported Resources & Components
+
+| Resource | Pulumi Type | `create` | `diff` | `read` (`refresh`) | `update` | `delete` | Key Capabilities |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | --- |
+| `ZoDatabase` | `zo:Database` | Yes | Yes | Yes | Yes | Yes | Polls `available` + runs idempotent `zo.database.migrate` on `schemaSql` changes |
+| `ZoFolder` | `zo:Folder` | Yes | Yes | Yes | Replace | Yes | `zo.kb.list` refresh + purges trashed children before delete |
+| `ZoKnowledgeFile` | `zo:KnowledgeFile` | Yes | Yes | Yes | Yes | Yes | Live text read on refresh; supports `preserveIfModified` & `purgeOnDelete` |
+| `ZoServiceAccount` | `zo:ServiceAccount` | Yes | Yes | Yes | Replace | Yes | Least-privilege runtime identity for event & schedule subscriptions |
+| `ZoGrant` | `zo:Grant` | Yes | Yes | Yes | Yes | Yes | Full RBAC lifecycle including `zo.grant.update` and `zo.grant.revoke` |
+| `ZoEvent` | `zo:Event` | Yes | Yes | Yes | Yes | Yes | Typed CloudEvent schemas; auto-bumps `@vN` on retired-version 409 (`autoBumpVersion`) |
+| `ZoSubscription` | `zo:Subscription` | Yes | Yes | Yes | Yes | Yes | Supports `exact_event`, `generic_envelope`, filters, and `active`/`paused` lifecycle |
+| `ZoSchedule` | `zo:Schedule` | Yes | Yes | Yes | Yes | Yes | In-place `rrule`, `data`, and `paused`/`active` lifecycle updates |
+| `ZoFunction` | `zo:Function` | Yes | Yes | Yes | Yes | Yes | Deterministic ZIP SHA-256, `credentialSlots`; rebuilds only on code or `runtimeConfig` diff |
+| `ZoAgent` | `zo:Agent` | Yes | Yes | Yes | Yes | Yes | Model, reasoning, `systemPrompt`, `contextFiles`, `skillFiles`, live drift refresh |
+| `ZoWorkflow` | `zo:Workflow` | Yes | Yes | Yes | Yes | Yes | Auto-grants step target Functions/Agents before `publish` + `activate` (`autoGrantStepTargets`) |
+| `ZoWebsite` | `zo:Website` | Yes | Yes | Yes | Yes | Yes | Function, zero-compute Knowledge (`kbPath`), and Machine routes + clean unpublish/delete |
+| `ZoMachine` | `zo:Machine` | Yes | Yes | Yes | Yes | Yes | CPU/GPU cloud VMs with `desiredState: "running" \| "stopped"` + `destroy` |
+| `ZoTask` | `zo:Task` | Yes | Yes | Yes | Yes | Yes | Tracked workspace tasks with status and body updates |
+| `SlackAgentBridge` | `ComponentResource` | Yes | Yes | Yes | Yes | Yes | Reusable construct: signed Slack webhook + persistent thread session DB + async reply router |
+
+## Authentication
+
+`@zo/pulumi` uses [`@zocomputer/system-api/node`](https://www.npmjs.com/package/@zocomputer/system-api) and stores zero credentials in code or Pulumi state:
+
+- **Local development:** Sign in once with `zo login --profile <name>` and configure `pulumi config set zo:profile <name>` (plus optional `zo:workspaceId`).
+- **CI / automation:** Set `ZO_CLOUD_ACCESS_TOKEN` and `ZO_WORKSPACE_ID` in the environment.
+
+## Zo Platform Lifecycle & Concurrency Notes
+
+Running Pulumi's parallel graph engine against Zo surfaces several platform semantics that `@zo/pulumi` handles automatically:
+
+- **Parallel create concurrency:** Pulumi creates independent DAG nodes simultaneously. `@zo/pulumi` wraps every API call in jittered exponential backoff for `authorization_changed`, `rate_limited`, `provider_failure`, and `5xx`, and applies tags *after* creation so parallel creates never race on first-time tag registration.
+- **Workflow pre-publish grants:** `zo.workflow.publish` validates that the Workflow holds least-privilege `use` permissions on every step's Function and Agent *before* publication. `ZoWorkflow` defaults to `autoGrantStepTargets: true`, creating those grants before publishing and revoking them on teardown.
+- **Permanently retired event types:** Deleting a Zo Event permanently retires `(publisher, name, version)`. `ZoEvent` defaults to `autoBumpVersion: true` so repeated `pulumi destroy` → `pulumi up` cycles smoothly advance `@v1 → @v2`.
+- **Knowledge trash & empty folders:** Deleting a `ZoKnowledgeFile` soft-deletes it to Trash; `@zo/pulumi` purges the file using the returned revision and handles empty retained folders cleanly during nested teardown.
+- **Stable IDs & protobuf safety:** Resource `diff()` methods declare `stables` for immutable IDs to avoid noisy cascading previews, and `stripUndefined()` removes explicit `undefined` keys before returning state to Pulumi's protobuf serializer.

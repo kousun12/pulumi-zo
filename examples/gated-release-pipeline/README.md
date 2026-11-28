@@ -2,8 +2,6 @@
 
 **Ship code faster without losing human control—by placing narrow, independent gates between every stage from approved idea to verified production release.**
 
-## Why You Should Care
-
 Most teams are understandably nervous about letting coding agents push straight to production. Giving one agent broad repository access and hoping it does the right thing is a recipe for unapproved scope creep, flaky merges, and silent regressions.
 
 A safer, more scalable model looks like a modern factory line: **humans approve the specification, coding agents work in isolated throwaway cloud machines with short-lived keys, and separate read-only judge agents check every handoff** against one shared source of truth. If anything fails a release check, a single halt switch pauses the whole line until a person inspects and clears it.

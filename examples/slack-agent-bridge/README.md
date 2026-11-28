@@ -2,8 +2,6 @@
 
 **Give any agent in your company its own Slack app—without rebuilding webhook security, thread memory, or delivery tracking every single time.**
 
-## Why You Should Care
-
 Most teams talk to their AI helpers in Slack. The problem is that building a *good* Slack bot is surprisingly tricky: Slack requires a signed response in under 3 seconds, long-running agents take 15–60 seconds to think, and if someone replies in a Slack thread three days later, the bot needs to remember the exact conversation it was having.
 
 Without shared plumbing, every team reinvents that machinery from scratch—and half of the bots drop messages, forget context between replies, or leak overly broad permissions. This blueprint packages the entire Slack round trip into one reusable `SlackAgentBridge` building block. Once it exists, giving a brand-new agent its own Slack front door takes six lines of code.

@@ -2,8 +2,6 @@
 
 **Turn a noisy production alert into a calm, runbook-backed diagnosis and live status page in under a minute—without waking someone up just to read the runbook.**
 
-## Why You Should Care
-
 When a production alert fires at 2 a.m., the first ten minutes are almost always spent looking up the same runbook, pulling basic context, and piecing together a first hypothesis. That work is urgent, repetitive, and easy to miss under pressure.
 
 This stack catches incoming alerts automatically, checks your living runbook in Knowledge, produces a concise root-cause hypothesis with three ordered next steps, saves the entire audit trail in Postgres, and displays it on a live web console—all deployed and updated declaratively with `pulumi up`.

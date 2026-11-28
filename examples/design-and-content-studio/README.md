@@ -2,8 +2,6 @@
 
 **Turn rough product ideas into clickable wireframe previews for your team—and give writers a focused brand editor grounded in your real voice guidelines.**
 
-## Why You Should Care
-
 AI infrastructure isn't just for DevOps and backend pipelines. Design and marketing teams lose hours every week translating casual Slack requests into tracked specs, sketching first-pass wireframe directions, and repeating the same brand-voice edits across drafts.
 
 This subsystem gives creative teams two immediate superpowers with zero servers to manage: a **Design Partner** that logs every request as a tracked task, stays synced to your real design system, and saves clickable HTML wireframe variations directly into a private team review gallery; plus a **Draftroom Content Editor** paired with a shared folder of reusable brand-voice skills and an instant public showcase page.
