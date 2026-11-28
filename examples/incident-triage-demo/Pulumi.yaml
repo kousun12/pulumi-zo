@@ -1,0 +1,6 @@
+name: zo-incident-triage-demo
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+description: End-to-end autonomous multi-agent Incident Triage stack on Zo managed declaratively with @zo/pulumi

@@ -1,0 +1,27 @@
+{
+  "name": "@zo/pulumi",
+  "version": "0.1.0",
+  "description": "Pulumi TypeScript provider for Zo Platform primitives (Postgres, Knowledge, Events, Functions, Agents, Grants, Workflows, Schedules, Subscriptions, Websites, Machines, Tasks).",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@zocomputer/system-api": "^0.4.1"
+  },
+  "peerDependencies": {
+    "@pulumi/pulumi": "^3.145.0"
+  },
+  "devDependencies": {
+    "@pulumi/pulumi": "^3.145.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  },
+  "license": "MIT"
+}

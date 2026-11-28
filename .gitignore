@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+.pulumi-state/
+Pulumi.*.yaml
+__pycache__/
+*.pyc
+*.log

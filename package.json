@@ -1,0 +1,15 @@
+{
+  "name": "pulumi-zo-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pulumi Infrastructure-as-Code provider for the Zo Platform (@zocomputer/system-api) with a live end-to-end multi-agent demo.",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "scripts": {
+    "build": "npm --workspace=@zo/pulumi run build",
+    "typecheck": "npm --workspace=@zo/pulumi run typecheck && npm --workspace=incident-triage-demo run typecheck",
+    "clean": "rm -rf packages/pulumi-zo/dist"
+  }
+}
