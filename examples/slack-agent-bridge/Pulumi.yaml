@@ -1,0 +1,6 @@
+name: zo-slack-agent-bridge-demo
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+description: Reusable Slack-to-Agent bridge component giving any team Agent its own Slack front door with persistent thread memory

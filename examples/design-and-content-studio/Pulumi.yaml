@@ -1,0 +1,6 @@
+name: zo-design-and-content-studio
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+description: Design Partner Agent publishing instant clickable wireframe previews + Brand Content Editor grounded in reusable marketing skills

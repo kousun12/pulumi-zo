@@ -15,7 +15,7 @@
   "scripts": {
     "build": "tsc -p packages/pulumi-zo/tsconfig.json",
     "prepare": "npm run build",
-    "typecheck": "tsc -p packages/pulumi-zo/tsconfig.json --noEmit && npm --workspace=incident-triage-demo run typecheck",
+    "typecheck": "tsc -p packages/pulumi-zo/tsconfig.json --noEmit && npm run --workspaces --if-present typecheck",
     "clean": "rm -rf packages/pulumi-zo/dist"
   },
   "dependencies": {

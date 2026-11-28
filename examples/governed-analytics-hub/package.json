@@ -1,0 +1,21 @@
+{
+  "name": "governed-analytics-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-serve Governed Analytics Hub: versioned metric definitions, scheduled data checks, read-only Analyst Agent, and live dashboard.",
+  "main": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "preview": "pulumi preview",
+    "up": "pulumi up",
+    "destroy": "pulumi destroy"
+  },
+  "dependencies": {
+    "@pulumi/pulumi": "^3.145.0",
+    "@zo/pulumi": "file:../.."
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -18,6 +18,13 @@ export interface ZoFunctionEntrypoint {
   callable: string;
 }
 
+export interface ZoFunctionCredentialSlot {
+  name: string;
+  definitionId: string;
+  definitionSlot?: string | null;
+  connectionId?: string | null;
+}
+
 export interface ZoFunctionArgs {
   auth?: pulumi.Input<ZoAuthConfig>;
   displayName: pulumi.Input<string>;
@@ -32,7 +39,7 @@ export interface ZoFunctionArgs {
   runtimeConfig?: pulumi.Input<Record<string, unknown>>;
   inputSchema?: pulumi.Input<Record<string, unknown>>;
   outputSchema?: pulumi.Input<Record<string, unknown>>;
-  runtime?: pulumi.Input<string>;
+  runtime?: pulumi.Input<"python3.12" | "node22" | string>;
   cpu?: pulumi.Input<number>;
   memoryMb?: pulumi.Input<number>;
   timeoutSeconds?: pulumi.Input<number>;
@@ -42,6 +49,9 @@ export interface ZoFunctionArgs {
   invokeEnabled?: pulumi.Input<boolean>;
   httpEnabled?: pulumi.Input<boolean>;
   entrypoints?: pulumi.Input<Record<string, pulumi.Input<ZoFunctionEntrypoint>>>;
+  /** Optional Zo Connection credential slots bound at deploy time (zero secrets in code/state). */
+  credentialSlots?: pulumi.Input<pulumi.Input<ZoFunctionCredentialSlot>[]>;
+  acknowledgeBoundAccounts?: pulumi.Input<pulumi.Input<string>[]>;
   tags?: pulumi.Input<pulumi.Input<string>[]>;
   tag?: pulumi.Input<string>;
   adoptExisting?: pulumi.Input<boolean>;
@@ -209,6 +219,15 @@ async function deployFunctionCode(
     throw new Error(`Timed out waiting for ZoFunction build ${buildId}`);
   }
 
+  const credentialSlots = Array.isArray(inputs.credentialSlots)
+    ? inputs.credentialSlots.map((s: any) => ({
+        name: s.name,
+        definition_id: s.definitionId,
+        ...(s.definitionSlot !== undefined ? { definition_slot: s.definitionSlot } : {}),
+        ...(s.connectionId !== undefined ? { connection_id: s.connectionId } : {}),
+      }))
+    : undefined;
+
   const dep = await client.call("zo.function.deploy", {
     function_id: functionId,
     build_id: buildId,
@@ -217,6 +236,10 @@ async function deployFunctionCode(
     entrypoints,
     invoke_enabled: invokeEnabled,
     http_enabled: httpEnabled,
+    ...(credentialSlots && credentialSlots.length > 0 ? { credential_slots: credentialSlots } : {}),
+    ...(inputs.acknowledgeBoundAccounts && inputs.acknowledgeBoundAccounts.length > 0
+      ? { acknowledge_bound_accounts: inputs.acknowledgeBoundAccounts }
+      : {}),
   });
   const deploymentId: string = dep.deployment_id || dep.id;
 
@@ -243,6 +266,9 @@ async function deployFunctionCode(
       function_id: functionId,
       deployment_id: deploymentId,
       expected_revision: cur.revision,
+      ...(inputs.acknowledgeBoundAccounts && inputs.acknowledgeBoundAccounts.length > 0
+        ? { acknowledge_bound_accounts: inputs.acknowledgeBoundAccounts }
+        : {}),
     });
   }
 
@@ -263,7 +289,8 @@ const functionProvider: pulumi.dynamic.ResourceProvider = {
         Boolean(news.invokeEnabled ?? !news.httpEnabled) ||
       Boolean(olds.httpEnabled) !== Boolean(news.httpEnabled) ||
       stableStringify(olds.inputSchema || null) !== stableStringify(news.inputSchema || null) ||
-      stableStringify(olds.outputSchema || null) !== stableStringify(news.outputSchema || null);
+      stableStringify(olds.outputSchema || null) !== stableStringify(news.outputSchema || null) ||
+      stableStringify(olds.credentialSlots || []) !== stableStringify(news.credentialSlots || []);
     return {
       changes: metaChanged || codeOrSpecChanged,
       stables: codeOrSpecChanged ? ["functionId"] : ["functionId", "buildId", "deploymentId", "zipSha256"],
@@ -372,7 +399,8 @@ const functionProvider: pulumi.dynamic.ResourceProvider = {
         Boolean(news.invokeEnabled ?? !news.httpEnabled) ||
       Boolean(olds.httpEnabled) !== Boolean(news.httpEnabled) ||
       stableStringify(olds.inputSchema || null) !== stableStringify(news.inputSchema || null) ||
-      stableStringify(olds.outputSchema || null) !== stableStringify(news.outputSchema || null);
+      stableStringify(olds.outputSchema || null) !== stableStringify(news.outputSchema || null) ||
+      stableStringify(olds.credentialSlots || []) !== stableStringify(news.credentialSlots || []);
 
     let buildId = olds.buildId;
     let deploymentId = olds.deploymentId;

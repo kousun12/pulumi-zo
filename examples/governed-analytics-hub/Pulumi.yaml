@@ -1,0 +1,6 @@
+name: zo-governed-analytics-hub
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+description: Governed metric definitions in Knowledge, daily data checks, a strictly read-only Data Analyst Agent, and a live Analytics Dashboard

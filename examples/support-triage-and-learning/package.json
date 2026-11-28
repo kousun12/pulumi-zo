@@ -1,0 +1,21 @@
+{
+  "name": "support-triage-and-learning",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Customer Support Triage & Weekly Learning Loop deployed declaratively on Zo via @zo/pulumi.",
+  "main": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "preview": "pulumi preview",
+    "up": "pulumi up",
+    "destroy": "pulumi destroy"
+  },
+  "dependencies": {
+    "@pulumi/pulumi": "^3.145.0",
+    "@zo/pulumi": "file:../.."
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

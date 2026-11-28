@@ -33,6 +33,7 @@ export {
 export {
   ZoFunction,
   ZoFunctionArgs,
+  ZoFunctionCredentialSlot,
   ZoFunctionEntrypoint,
 } from "./resources/functions";
 export { ZoAgent, ZoAgentArgs } from "./resources/agents";
@@ -40,3 +41,5 @@ export { ZoWorkflow, ZoWorkflowArgs, ZoWorkflowGrantSpec } from "./resources/wor
 export { ZoWebsite, ZoWebsiteArgs, ZoWebsiteRouteSpec } from "./resources/websites";
 export { ZoMachine, ZoMachineArgs, ZoMachineGpuArgs } from "./resources/machines";
 export { ZoTask, ZoTaskArgs, ZoTaskStatus } from "./resources/tasks";
+
+export { SlackAgentBridge, SlackAgentBridgeArgs } from "./components/slack-agent-bridge";

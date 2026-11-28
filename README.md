@@ -172,6 +172,22 @@ And `pulumi destroy --yes` tears down all 19 resources cleanly in reverse depend
 
 ---
 
+## Subsystem Blueprints (`examples/`)
+
+This repo includes **7 complete, ready-to-deploy multi-agent subsystems** spanning engineering, support, data, design, marketing, and internal operations. Every example has a plain-English README with a clear visual flow diagram and full TypeScript Pulumi code:
+
+| Subsystem | Area | What It Gives You |
+| --- | --- | --- |
+| [`examples/incident-triage-demo`](examples/incident-triage-demo/README.md) | Reliability & Ops | Turns production alerts into runbook-grounded diagnoses persisted in Postgres and shown on a live web console (live-verified end to end). |
+| [`examples/slack-agent-bridge`](examples/slack-agent-bridge/README.md) | Shared Plumbing | Uses the reusable `SlackAgentBridge` component to give any agent a signed Slack front door and persistent thread memory in 6 lines of code. |
+| [`examples/living-workspace-atlas`](examples/living-workspace-atlas/README.md) | Shared Knowledge | A daily read-only Librarian Agent that keeps an operator-facing Workspace Atlas up to date on a zero-compute Knowledge Website. |
+| [`examples/gated-release-pipeline`](examples/gated-release-pipeline/README.md) | Coding Factory | Pins human-approved specs, judges PRs cold against the spec, serializes releases behind a halt lock, and watches post-deploy health. |
+| [`examples/support-triage-and-learning`](examples/support-triage-and-learning/README.md) | Customer Support | Answers routine questions, routes delicate threads into human review tasks with draft replies, and learns from human edits every Monday. |
+| [`examples/governed-analytics-hub`](examples/governed-analytics-hub/README.md) | Analytics & Data | Pairs human-reviewed metric definitions with daily data checks, a strictly read-only Data Analyst Agent, and a live KPI dashboard. |
+| [`examples/design-and-content-studio`](examples/design-and-content-studio/README.md) | Design & Marketing | Turns design asks into tracked tasks and live clickable HTML wireframes on a private review site, plus a brand-voice editor grounded in skills. |
+
+---
+
 ## Architecture
 
 ```
@@ -223,12 +239,13 @@ You can depend on `@zo/pulumi` directly from GitHub in any Pulumi TypeScript pro
 | `ZoEvent` | `zo:Event` | Yes | Yes | Yes | Yes | Yes | Auto-bumps `@vN` on retired-version 409 conflict (`autoBumpVersion`) |
 | `ZoSubscription` | `zo:Subscription` | Yes | Yes | Yes | Yes | Yes | Supports `exact_event`, `generic_envelope`, filters, and `lifecycle` toggle |
 | `ZoSchedule` | `zo:Schedule` | Yes | Yes | Yes | Yes | Yes | In-place `rrule` and `paused` / `active` lifecycle updates |
-| `ZoFunction` | `zo:Function` | Yes | Yes | Yes | Yes | Yes | Deterministic ZIP SHA-256; rebuilds only on code or `runtimeConfig` change |
-| `ZoAgent` | `zo:Agent` | Yes | Yes | Yes | Yes | Yes | Native model, reasoning, `systemPrompt`, `contextFiles`, drift-detectable |
+| `ZoFunction` | `zo:Function` | Yes | Yes | Yes | Yes | Yes | Deterministic ZIP SHA-256, `credentialSlots`; rebuilds only on code/config change |
+| `ZoAgent` | `zo:Agent` | Yes | Yes | Yes | Yes | Yes | Native model, reasoning, `systemPrompt`, `contextFiles`, `skillFiles`, drift-detectable |
 | `ZoWorkflow` | `zo:Workflow` | Yes | Yes | Yes | Yes | Yes | Auto-grants step target Functions/Agents before `publish` + `activate` |
-| `ZoWebsite` | `zo:Website` | Yes | Yes | Yes | Yes | Yes | Multi-route publish/update + unpublish/delete cleanup on destroy |
+| `ZoWebsite` | `zo:Website` | Yes | Yes | Yes | Yes | Yes | Function, zero-compute Knowledge (`kbPath`), and Machine routes + clean teardown |
 | `ZoMachine` | `zo:Machine` | Yes | Yes | Yes | Yes | Yes | CPU/GPU VMs with `desiredState: "running" \| "stopped"` + `destroy` |
 | `ZoTask` | `zo:Task` | Yes | Yes | Yes | Yes | Yes | Tracked workspace tasks with status updates |
+| `SlackAgentBridge` | `ComponentResource` | Yes | Yes | Yes | Yes | Yes | Higher-level construct: signed Slack webhook + persistent thread DB + reply router |
 
 ## Quickstart (Run the Demo Yourself)
 

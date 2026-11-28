@@ -9,12 +9,30 @@ import {
   stripUndefined,
 } from "../client";
 
-export interface ZoWebsiteRouteSpec {
-  path: string;
-  functionId: string;
-  deploymentId: string;
-  access?: "authenticated" | "public";
-}
+export type ZoWebsiteRouteSpec =
+  | {
+      kind?: "function";
+      path: string;
+      functionId: string;
+      deploymentId: string;
+      access?: "authenticated" | "public";
+    }
+  | {
+      kind: "kb";
+      path: string;
+      kbPath: string;
+      spaFallback?: boolean;
+      publishedAsOf?: string | null;
+      access?: "authenticated" | "public";
+    }
+  | {
+      kind: "machine";
+      path: string;
+      machineId: string;
+      port: number;
+      stripPrefix?: boolean;
+      access?: "authenticated" | "public";
+    };
 
 export interface ZoWebsiteArgs {
   auth?: pulumi.Input<ZoAuthConfig>;
@@ -25,30 +43,88 @@ export interface ZoWebsiteArgs {
   /** Shorthand single-route binding for `/` -> HTTP Function deployment. */
   functionId?: pulumi.Input<string>;
   deploymentId?: pulumi.Input<string>;
-  /** Optional explicit list of routes (overrides `functionId`/`deploymentId` shorthand). */
+  /** Shorthand single-route binding for `/` -> static Knowledge folder (zero build step). */
+  kbPath?: pulumi.Input<string>;
+  spaFallback?: pulumi.Input<boolean>;
+  /** Shorthand single-route binding for `/` -> managed Machine HTTP port. */
+  machineId?: pulumi.Input<string>;
+  machinePort?: pulumi.Input<number>;
+  /** Optional explicit list of routes (overrides single-route shorthands). */
   routes?: pulumi.Input<pulumi.Input<ZoWebsiteRouteSpec>[]>;
   tags?: pulumi.Input<pulumi.Input<string>[]>;
   tag?: pulumi.Input<string>;
   adoptExisting?: pulumi.Input<boolean>;
 }
 
-function resolveDesiredRoutes(inputs: Record<string, any>): ZoWebsiteRouteSpec[] {
+interface NormalizedRoute {
+  path: string;
+  access: "authenticated" | "public";
+  target: Record<string, unknown>;
+}
+
+function resolveDesiredRoutes(inputs: Record<string, any>): NormalizedRoute[] {
   const defaultAccess = (inputs.access || "authenticated") as "authenticated" | "public";
+
+  const toTarget = (r: any): Record<string, unknown> => {
+    const kind = r.kind || (r.kbPath ? "kb" : r.machineId ? "machine" : "function");
+    if (kind === "kb") {
+      return {
+        kind: "kb",
+        kb_path: String(r.kbPath).replace(/\/+$/, ""),
+        spa_fallback: Boolean(r.spaFallback ?? false),
+        ...(r.publishedAsOf !== undefined ? { published_as_of: r.publishedAsOf } : {}),
+      };
+    }
+    if (kind === "machine") {
+      return {
+        kind: "machine",
+        machine_id: r.machineId,
+        port: Number(r.port),
+        ...(r.stripPrefix !== undefined ? { strip_prefix: Boolean(r.stripPrefix) } : {}),
+      };
+    }
+    return {
+      kind: "function",
+      function_id: r.functionId,
+      deployment_id: r.deploymentId,
+    };
+  };
+
   if (Array.isArray(inputs.routes) && inputs.routes.length > 0) {
     return inputs.routes.map((r: any) => ({
       path: r.path,
-      functionId: r.functionId,
-      deploymentId: r.deploymentId,
-      access: r.access || defaultAccess,
+      access: (r.access || defaultAccess) as "authenticated" | "public",
+      target: toTarget(r),
     }));
+  }
+  if (inputs.kbPath) {
+    return [
+      {
+        path: "/",
+        access: defaultAccess,
+        target: toTarget({ kind: "kb", kbPath: inputs.kbPath, spaFallback: inputs.spaFallback }),
+      },
+    ];
+  }
+  if (inputs.machineId && inputs.machinePort) {
+    return [
+      {
+        path: "/",
+        access: defaultAccess,
+        target: toTarget({ kind: "machine", machineId: inputs.machineId, port: inputs.machinePort }),
+      },
+    ];
   }
   if (inputs.functionId && inputs.deploymentId) {
     return [
       {
         path: "/",
-        functionId: inputs.functionId,
-        deploymentId: inputs.deploymentId,
         access: defaultAccess,
+        target: toTarget({
+          kind: "function",
+          functionId: inputs.functionId,
+          deploymentId: inputs.deploymentId,
+        }),
       },
     ];
   }
@@ -63,10 +139,30 @@ function extractHostname(site: any): string {
   return custom || site.generated_hostname || `${site.slug}.zo.site`;
 }
 
+function routeTargetMatches(existing: any, desiredTarget: Record<string, unknown>): boolean {
+  if (!existing || existing.kind !== desiredTarget.kind) return false;
+  if (desiredTarget.kind === "kb") {
+    return (
+      String(existing.kb_path || "").replace(/\/+$/, "") === desiredTarget.kb_path &&
+      Boolean(existing.spa_fallback ?? false) === Boolean(desiredTarget.spa_fallback ?? false)
+    );
+  }
+  if (desiredTarget.kind === "machine") {
+    return (
+      existing.machine_id === desiredTarget.machine_id &&
+      Number(existing.port) === Number(desiredTarget.port)
+    );
+  }
+  return (
+    existing.function_id === desiredTarget.function_id &&
+    existing.deployment_id === desiredTarget.deployment_id
+  );
+}
+
 async function syncWebsiteRoutes(
   client: any,
   websiteId: string,
-  desired: ZoWebsiteRouteSpec[],
+  desired: NormalizedRoute[],
 ): Promise<{ url: string; hostname: string; routeIds: string[] }> {
   const listed = await client.call(
     "zo.website_route.list",
@@ -76,7 +172,6 @@ async function syncWebsiteRoutes(
   const existingRoutes: any[] = listed?.items || listed?.routes || [];
   const desiredPaths = new Set(desired.map((r) => r.path));
 
-  // Delete routes no longer declared
   for (const r of existingRoutes) {
     if (!desiredPaths.has(r.path)) {
       let curRoute = r;
@@ -98,20 +193,14 @@ async function syncWebsiteRoutes(
   const routeIds: string[] = [];
   for (const want of desired) {
     let route = existingRoutes.find((r) => r.path === want.path);
-    const target = {
-      kind: "function",
-      function_id: want.functionId,
-      deployment_id: want.deploymentId,
-    };
-
     if (!route) {
       const site = await client.call("zo.website.get", { website_id: websiteId });
       route = await client.call("zo.website_route.create", {
         website_id: websiteId,
         expected_revision: site.revision,
         path: want.path,
-        access: want.access || "authenticated",
-        target,
+        access: want.access,
+        target: want.target,
       });
       route = await client.call("zo.website_route.publish", {
         website_id: websiteId,
@@ -120,16 +209,14 @@ async function syncWebsiteRoutes(
       });
     } else {
       const needsUpdate =
-        route.target?.function_id !== want.functionId ||
-        route.target?.deployment_id !== want.deploymentId ||
-        (want.access && route.access !== want.access);
+        !routeTargetMatches(route.target, want.target) || route.access !== want.access;
       if (needsUpdate) {
         route = await client.call("zo.website_route.update", {
           website_id: websiteId,
           route_id: route.id,
           expected_revision: route.revision,
-          target,
-          ...(want.access ? { access: want.access } : {}),
+          target: want.target,
+          access: want.access,
         });
       }
       if (route.state !== "published") {
@@ -195,7 +282,7 @@ const websiteProvider: pulumi.dynamic.ResourceProvider = {
     const { url, hostname, routeIds } = await syncWebsiteRoutes(client, site.id, desiredRoutes);
     return {
       id: site.id,
-      outs: {
+      outs: stripUndefined({
         ...inputs,
         description: inputs.description || "",
         access,
@@ -203,7 +290,7 @@ const websiteProvider: pulumi.dynamic.ResourceProvider = {
         hostname,
         url,
         routeIds,
-      },
+      }),
     };
   },
 
@@ -251,7 +338,7 @@ const websiteProvider: pulumi.dynamic.ResourceProvider = {
     const desiredRoutes = resolveDesiredRoutes(news);
     const { url, hostname, routeIds } = await syncWebsiteRoutes(client, id, desiredRoutes);
     return {
-      outs: {
+      outs: stripUndefined({
         ...news,
         description: news.description || "",
         access,
@@ -259,7 +346,7 @@ const websiteProvider: pulumi.dynamic.ResourceProvider = {
         hostname,
         url,
         routeIds,
-      },
+      }),
     };
   },
 

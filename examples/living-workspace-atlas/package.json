@@ -1,0 +1,21 @@
+{
+  "name": "living-workspace-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-maintaining Living Workspace Atlas backed by a daily Librarian Agent and a KB-hosted ZoWebsite.",
+  "main": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "preview": "pulumi preview",
+    "up": "pulumi up",
+    "destroy": "pulumi destroy"
+  },
+  "dependencies": {
+    "@pulumi/pulumi": "^3.145.0",
+    "@zo/pulumi": "file:../.."
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

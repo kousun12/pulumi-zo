@@ -98,11 +98,15 @@ const folderProvider: pulumi.dynamic.ResourceProvider = {
           ...(rev !== undefined ? { expected_revision: rev } : {}),
         });
       } catch (delErr: any) {
-        // Zo may return 409 conflict when deleting an empty folder that previously held
-        // purged files or revoked grants; if the folder is already empty, allow destroy to finish.
+        // Zo may return 409 conflict when deleting an empty folder (or a parent of empty
+        // folders) that previously held purged files or revoked grants. If no active files
+        // remain in this folder, allow Pulumi destroy to finish cleanly.
         const isConflict =
           String(delErr?.code || "") === "conflict" || Number(delErr?.httpStatus || 0) === 409;
-        if (isConflict && Array.isArray(listed?.entries) && listed.entries.length === 0) {
+        const hasActiveFiles =
+          Array.isArray(listed?.entries) &&
+          listed.entries.some((e: any) => e?.kind === "file");
+        if (isConflict && !hasActiveFiles) {
           return;
         }
         throw delErr;
