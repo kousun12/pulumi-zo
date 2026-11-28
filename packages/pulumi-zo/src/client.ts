@@ -99,14 +99,26 @@ export async function getZoClient(
 
   let workspaceId = requestedWorkspaceId || "";
   if (!workspaceId) {
-    const listed = await client.call("zo.workspace.list", {}, { query: { limit: 10 } });
-    const first = (listed?.workspaces || listed?.items || [])[0];
-    if (!first?.id) {
+    // Resolve the profile's currently selected workspace via `zo context show --json`
+    // (the same mechanism `@zocomputer/system-api/node` uses internally).
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const cp = require("node:child_process") as typeof import("node:child_process");
+    const ctxArgs = ["context", "show", "--json"];
+    if (profile) ctxArgs.push("--profile", profile);
+    try {
+      const raw = cp.execFileSync("zo", ctxArgs, { encoding: "utf8", timeout: 15_000 }).trim();
+      const ctx = JSON.parse(raw);
+      workspaceId = String(ctx?.selected_workspace?.workspace_id || "");
+    } catch (err: any) {
       throw new Error(
-        "Could not resolve Zo workspaceId. Pass auth.workspaceId, set `pulumi config set zo:workspaceId <id>`, or run `zo login`.",
+        `Could not resolve Zo workspaceId from \`zo context show\`: ${err?.message || err}. Set \`pulumi config set zo:workspaceId <id>\` or run \`zo login\`.`,
       );
     }
-    workspaceId = first.id;
+    if (!workspaceId) {
+      throw new Error(
+        `No selected workspace for Zo profile "${profile || "default"}". Run \`zo context use <workspace-id>\` or set \`pulumi config set zo:workspaceId <id>\`.`,
+      );
+    }
   }
 
   return { client, workspaceId };
