@@ -1,15 +1,37 @@
 {
-  "name": "pulumi-zo-workspace",
+  "name": "@zo/pulumi",
   "version": "0.1.0",
-  "private": true,
-  "description": "Pulumi Infrastructure-as-Code provider for the Zo Platform (@zocomputer/system-api) with a live end-to-end multi-agent demo.",
+  "description": "Declarative Pulumi TypeScript Infrastructure-as-Code provider for the Zo Platform (@zocomputer/system-api), with a live multi-agent demo.",
+  "main": "packages/pulumi-zo/dist/index.js",
+  "types": "packages/pulumi-zo/dist/index.d.ts",
+  "files": [
+    "packages/pulumi-zo/dist",
+    "README.md",
+    "LICENSE"
+  ],
   "workspaces": [
-    "packages/*",
     "examples/*"
   ],
   "scripts": {
-    "build": "npm --workspace=@zo/pulumi run build",
-    "typecheck": "npm --workspace=@zo/pulumi run typecheck && npm --workspace=incident-triage-demo run typecheck",
+    "build": "tsc -p packages/pulumi-zo/tsconfig.json",
+    "prepare": "npm run build",
+    "typecheck": "tsc -p packages/pulumi-zo/tsconfig.json --noEmit && npm --workspace=incident-triage-demo run typecheck",
     "clean": "rm -rf packages/pulumi-zo/dist"
-  }
+  },
+  "dependencies": {
+    "@zocomputer/system-api": "^0.4.1"
+  },
+  "peerDependencies": {
+    "@pulumi/pulumi": "^3.145.0"
+  },
+  "devDependencies": {
+    "@pulumi/pulumi": "^3.145.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kousun12/pulumi-zo.git"
+  },
+  "license": "MIT"
 }
