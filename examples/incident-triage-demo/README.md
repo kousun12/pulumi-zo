@@ -36,16 +36,17 @@ flowchart LR
 
 ## Try It
 
+State is stored locally in `../../.pulumi-state` automatically (no Pulumi Cloud signup needed).
+
 ```bash
 cd examples/incident-triage-demo
-export PULUMI_BACKEND_URL="file://$(pwd)/../../.pulumi-state"
 export PULUMI_CONFIG_PASSPHRASE=""
 
 pulumi stack select dev --create
 pulumi config set zo:profile <your-zo-profile>
-pulumi up --yes
+pulumi up
 ./scripts/demo.sh dispatch
 ./scripts/demo.sh status
 ./scripts/demo.sh drift
-pulumi destroy --yes
+pulumi destroy
 ```

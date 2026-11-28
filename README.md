@@ -81,19 +81,28 @@ This repository includes seven complete, standalone blueprints spanning engineer
 
 **Prerequisites:** Node.js 22+, [Pulumi CLI](https://www.pulumi.com/docs/cli/) (`brew install pulumi`), and an authenticated [Zo CLI](https://zo.computer/docs/guide/cli) profile (`zo login --profile <name>`).
 
-### Run an example locally (free local state, no Pulumi Cloud account needed)
+### Run any example locally
+
+All examples are preconfigured (`backend.url: file://../../.pulumi-state` in each `Pulumi.yaml`) to store Pulumi state locally inside this repo's gitignored `.pulumi-state/` folder—no Pulumi Cloud account required, and it won't disturb any existing global `pulumi login`.
 
 ```bash
+# 1. Install and build once at the repo root
 npm install && npm run build
 
-cd examples/incident-triage-demo
-export PULUMI_BACKEND_URL="file://$(pwd)/../../.pulumi-state"
+# 2. Pick any example folder (e.g. living-workspace-atlas, slack-agent-bridge, incident-triage-demo)
+cd examples/living-workspace-atlas
+
+# Optional: skip the local state passphrase prompt
 export PULUMI_CONFIG_PASSPHRASE=""
 
+# 3. Point a stack at your Zo CLI profile (recommend using a scratch workspace) and deploy
 pulumi stack select dev --create
 pulumi config set zo:profile <your-zo-profile>
-pulumi up --yes
+pulumi preview
+pulumi up
 ```
+
+When you're finished exploring an example, run `pulumi destroy` to tear its resources back down, then `cd` into another folder under `examples/` and repeat.
 
 ### Use `@zo/pulumi` in your own Pulumi project
 

@@ -4,3 +4,5 @@ runtime:
   options:
     typescript: true
 description: Design Partner Agent publishing instant clickable wireframe previews + Brand Content Editor grounded in reusable marketing skills
+backend:
+  url: file://../../.pulumi-state

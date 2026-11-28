@@ -4,3 +4,5 @@ runtime:
   options:
     typescript: true
 description: Human-in-the-loop customer support desk with zero-LLM intake, draft escalation tasks, self-health check, and weekly learning loop
+backend:
+  url: file://../../.pulumi-state

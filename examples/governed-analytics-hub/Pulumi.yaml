@@ -4,3 +4,5 @@ runtime:
   options:
     typescript: true
 description: Governed metric definitions in Knowledge, daily data checks, a strictly read-only Data Analyst Agent, and a live Analytics Dashboard
+backend:
+  url: file://../../.pulumi-state

@@ -4,3 +4,5 @@ runtime:
   options:
     typescript: true
 description: Multi-gate code change and release factory with pinned specs, PR judge workflow, serialized halt locks, and after-deploy watch
+backend:
+  url: file://../../.pulumi-state

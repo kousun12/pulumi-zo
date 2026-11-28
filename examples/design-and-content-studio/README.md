@@ -33,12 +33,14 @@ flowchart LR
 
 ## Try It
 
+State is stored locally in `../../.pulumi-state` automatically.
+
 ```bash
 cd examples/design-and-content-studio
-export PULUMI_BACKEND_URL="file://$(pwd)/../../.pulumi-state"
 export PULUMI_CONFIG_PASSPHRASE=""
 
 pulumi stack select dev --create
 pulumi config set zo:profile <your-zo-profile>
+pulumi preview
 pulumi up
 ```

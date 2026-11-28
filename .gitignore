@@ -4,7 +4,8 @@ dist/
 .DS_Store
 .env
 .env.*
-.pulumi-state/
+.pulumi-state/*
+!.pulumi-state/.gitkeep
 Pulumi.*.yaml
 __pycache__/
 *.pyc
