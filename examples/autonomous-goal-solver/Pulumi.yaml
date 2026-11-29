@@ -1,0 +1,8 @@
+name: zo-autonomous-goal-solver
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+description: General-purpose offline autonomous goal solver with adaptive compute, cold verification, locked decisions, living playbook, failure triage, and automatic spend cutoffs
+backend:
+  url: file://../../.pulumi-state

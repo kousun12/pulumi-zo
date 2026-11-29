@@ -1,0 +1,21 @@
+{
+  "name": "autonomous-goal-solver",
+  "version": "0.1.0",
+  "private": true,
+  "description": "General-purpose offline autonomous goal solver with adaptive compute, cold verification, locked decisions, living playbook, failure triage, and automatic spend cutoffs.",
+  "main": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "preview": "pulumi preview",
+    "up": "pulumi up",
+    "destroy": "pulumi destroy"
+  },
+  "dependencies": {
+    "@pulumi/pulumi": "^3.145.0",
+    "@zo/pulumi": "file:../.."
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

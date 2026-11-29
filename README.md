@@ -63,10 +63,11 @@ Change a runbook line or config value later, and Pulumi updates **only what chan
 
 ## Ready-to-Run Subsystems (`examples/`)
 
-This repository includes eight complete, standalone blueprints spanning engineering, personal coding environments, support, data, design, marketing, and internal operations. Each comes with a plain-English walkthrough, a visual flow diagram, and deployable Pulumi code:
+This repository includes nine complete, standalone blueprints spanning open-ended problem solving, engineering, personal coding environments, support, data, design, marketing, and internal operations. Each comes with a plain-English walkthrough, a visual flow diagram, and deployable Pulumi code:
 
 | Blueprint | What It Does |
 | --- | --- |
+| [**Autonomous Goal Solver**](examples/autonomous-goal-solver/README.md) | Points one offline, event-driven loop of planners, right-sized worker machines, cold verifiers, locked decisions, living playbook distillation, failure triage, and automatic spend cutoffs at any open-ended goal until it passes. |
 | [**Personal Coder Machine**](examples/personal-coder/README.md) | Uses the reusable `PersonalCoder` component (protected by default) to build a cloneable, serverless dev machine pre-signed into your Claude, Codex, and Antigravity CLIs, save a filesystem snapshot image, and inject scoped GitHub access strictly at the outbound proxy. |
 | [**Incident Triage Console**](examples/incident-triage-demo/README.md) | Turns production alerts into runbook-grounded diagnoses in Postgres, shown on a live web console *(end-to-end verified with helper script)*. |
 | [**Shared Slack Bridge**](examples/slack-agent-bridge/README.md) | Uses the reusable `SlackAgentBridge` component to give any agent a signed Slack front door and persistent thread memory in 6 lines of code. |
