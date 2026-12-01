@@ -1,0 +1,21 @@
+{
+  "name": "hutter-prize-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Autonomous Hutter Prize discovery engine on Zo Cloud with enrolled hardware auto-discovery, Bitter-Lesson Director autonomy, evolving skills & shared packages, conspicuous SOTA beacon, and certified 1% prize halt.",
+  "main": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "preview": "pulumi preview",
+    "up": "pulumi up",
+    "destroy": "pulumi destroy"
+  },
+  "dependencies": {
+    "@pulumi/pulumi": "^3.145.0",
+    "@zo/pulumi": "file:../.."
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

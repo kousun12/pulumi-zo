@@ -1,0 +1,8 @@
+name: zo-hutter-prize-engine
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+description: Autonomous Hutter Prize discovery engine with enrolled workstation auto-discovery, Pareto DAG, evolving skills & packages, conspicuous SOTA beacon (<100.42 MB), and certified 1% prize halt (<99.42 MB)
+backend:
+  url: file://../../.pulumi-state
