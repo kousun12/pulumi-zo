@@ -47,6 +47,15 @@ def db_execute(zo: Any, statements: list[dict[str, Any]]) -> None:
     zo_call(zo, "zo.database.execute", {"database_id": DATABASE_ID, "statements": statements})
 
 
+def _extract_amount(val: Any) -> Decimal | None:
+    if val is None:
+        return None
+    if isinstance(val, dict):
+        raw = val.get("amount")
+        return Decimal(str(raw)) if raw is not None else None
+    return Decimal(str(val))
+
+
 def _pause_and_stop_cloud(zo: Any, new_status: str, reason: str) -> list[str]:
     db_execute(
         zo,
@@ -63,7 +72,17 @@ def _pause_and_stop_cloud(zo: Any, new_status: str, reason: str) -> list[str]:
             zo_call(
                 zo,
                 "zo.schedule.update",
-                {"schedule_id": WATCHDOG_SCHEDULE_ID, "expected_revision": cur["revision"], "lifecycle": "paused"},
+                {
+                    "schedule_id": WATCHDOG_SCHEDULE_ID,
+                    "expected_revision": cur["revision"],
+                    "display_name": cur["display_name"],
+                    "description": cur.get("description") or "",
+                    "rrule": cur["rrule"],
+                    "start_at": cur["start_at"],
+                    "timezone": cur["timezone"],
+                    "data": cur.get("data") or {},
+                    "lifecycle": "paused",
+                },
             )
     except Exception:
         pass
@@ -78,7 +97,8 @@ def _pause_and_stop_cloud(zo: Any, new_status: str, reason: str) -> list[str]:
         if not mid:
             continue
         try:
-            zo_call(zo, "zo.machine.stop", {"machine_id": mid})
+            mcur = zo_call(zo, "zo.machine.get", {"machine_id": mid})
+            zo_call(zo, "zo.machine.stop", {"machine_id": mid, "expected_revision": mcur["revision"]})
             stopped.append(mid)
         except Exception:
             pass
@@ -89,7 +109,7 @@ def _pause_and_stop_cloud(zo: Any, new_status: str, reason: str) -> list[str]:
         {
             "workspace_id": WORKSPACE_ID,
             "title": f"Hutter Prize Engine paused by Automatic Cutoff ({new_status})",
-            "description": f"Reason: {reason}. Watchdog paused and {len(stopped)} metered cloud VM(s) stopped.",
+            "body": f"Reason: {reason}. Watchdog paused and {len(stopped)} metered cloud VM(s) stopped.",
             "status": "ready",
         },
     )
@@ -113,22 +133,25 @@ def handler(envelope: dict[str, Any], context: Any) -> dict[str, Any]:
 
     # Tripwire 2: balance floor check
     balance_floor = Decimal(str(camp["balance_floor_usd"]))
+    remaining_usd: Decimal | None = None
     try:
         bal = zo_call(zo, "zo.billing.get_credit_balance", {"workspace_id": WORKSPACE_ID})
         credit = bal.get("credit") or {}
-        rem = credit.get("remaining")
-        if credit.get("status") == "available" and rem is not None and Decimal(str(rem)) < balance_floor:
+        if credit.get("status") == "available":
+            remaining_usd = _extract_amount(credit.get("remaining"))
+        if remaining_usd is not None and remaining_usd < balance_floor:
             stopped = _pause_and_stop_cloud(
                 zo,
                 "paused_budget",
-                f"Workspace credit ${rem} dropped below floor ${balance_floor}",
+                f"Workspace credit ${remaining_usd:.2f} dropped below floor ${balance_floor:.2f}",
             )
-            return {"ok": True, "tripped": True, "tripwire": "balance_floor", "stopped_cloud": stopped}
+            return {"ok": True, "tripped": True, "tripwire": "balance_floor", "remaining_usd": f"{remaining_usd:.2f}", "stopped_cloud": stopped}
     except Exception:
         pass
 
     # Tripwire 3: cumulative spend cap (auto-recharge-safe!)
     spend_cap = Decimal(str(camp["spend_cap_usd"]))
+    total_cost: Decimal | None = None
     try:
         started_iso = str(camp.get("started_at") or datetime.now(timezone.utc).isoformat()).replace(" ", "T")
         if not started_iso.endswith("Z") and "+" not in started_iso:
@@ -143,19 +166,23 @@ def handler(envelope: dict[str, Any], context: Any) -> dict[str, Any]:
                 "group_by": ["product"],
             },
         )
-        total_cost = Decimal("0")
+        acc = Decimal("0")
         for row in usage.get("rows") or usage.get("groups") or []:
-            if row.get("recorded_cost") is not None:
-                total_cost += Decimal(str(row["recorded_cost"]))
-        if usage.get("recorded_cost") is not None and total_cost == Decimal("0"):
-            total_cost = Decimal(str(usage["recorded_cost"]))
+            amt = _extract_amount(row.get("recorded_cost") or row.get("total_cost"))
+            if amt is not None:
+                acc += amt
+        if acc == Decimal("0"):
+            top = _extract_amount(usage.get("recorded_cost") or usage.get("total_cost"))
+            if top is not None:
+                acc = top
+        total_cost = acc
         if total_cost > spend_cap:
             stopped = _pause_and_stop_cloud(
                 zo,
                 "paused_budget",
                 f"Cumulative metered spend ${total_cost:.2f} exceeded spend cap ${spend_cap:.2f}",
             )
-            return {"ok": True, "tripped": True, "tripwire": "spend_cap", "recorded_cost": str(total_cost), "stopped_cloud": stopped}
+            return {"ok": True, "tripped": True, "tripwire": "spend_cap", "recorded_cost": f"{total_cost:.2f}", "stopped_cloud": stopped}
     except Exception:
         pass
 
@@ -168,4 +195,11 @@ def handler(envelope: dict[str, Any], context: Any) -> dict[str, Any]:
         )
         return {"ok": True, "tripped": True, "tripwire": "failure_streak", "stopped_cloud": stopped}
 
-    return {"ok": True, "tripped": False, "event_type": event_type}
+    return {
+        "ok": True,
+        "tripped": False,
+        "event_type": event_type,
+        "remaining_usd": f"{remaining_usd:.2f}" if remaining_usd is not None else None,
+        "recorded_cost": f"{total_cost:.2f}" if total_cost is not None else None,
+        "spend_cap_usd": f"{spend_cap:.2f}",
+    }

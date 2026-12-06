@@ -27,6 +27,7 @@ import math
 import re
 import urllib.request
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -253,16 +254,28 @@ def reconcile_and_dispatch(zo: Any) -> dict[str, Any]:
         return {"ok": True, "dispatched": [], "status": camp["status"], "reason": "campaign_not_active"}
 
     if CUTOFF_GUARD_FN_ID:
-        guard_res = zo_call(
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        guard_inv = zo_call(
             zo,
             "zo.function.invoke",
             {
                 "function_id": CUTOFF_GUARD_FN_ID,
                 "contract_version": 1,
                 "mode": "direct",
-                "input": {"type": "hutter.preflight_check", "data": {}},
+                "input": {
+                    "specversion": "1.0",
+                    "id": f"preflight-{uuid.uuid4().hex[:12]}",
+                    "source": f"urn:zo:workspace:{WORKSPACE_ID}:producer:orchestrator",
+                    "type": "hutter.events.preflight_check@v1",
+                    "time": now_iso,
+                    "datacontenttype": "application/json",
+                    "workspaceid": WORKSPACE_ID,
+                    "eventdefinitionid": "ev_hutter_preflight",
+                    "data": {},
+                },
             },
         )
+        guard_res = guard_inv.get("result") if isinstance(guard_inv, dict) and isinstance(guard_inv.get("result"), dict) else guard_inv
         if isinstance(guard_res, dict) and guard_res.get("tripped"):
             return {"ok": True, "dispatched": [], "status": "paused_by_guard", "guard": guard_res}
 
@@ -490,7 +503,8 @@ def release_job_machine(zo: Any, inp: dict[str, Any]) -> dict[str, Any]:
         )
         return {"ok": True, "released": True, "node_kind": "enrolled_local"}
     try:
-        zo_call(zo, "zo.machine.stop", {"machine_id": mid})
+        mcur = zo_call(zo, "zo.machine.get", {"machine_id": mid})
+        zo_call(zo, "zo.machine.stop", {"machine_id": mid, "expected_revision": mcur["revision"]})
     except Exception:
         pass
     return {"ok": True, "released": True, "node_kind": "cloud_managed", "stopped_machine_id": mid}

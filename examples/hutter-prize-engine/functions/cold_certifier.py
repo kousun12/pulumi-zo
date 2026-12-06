@@ -80,7 +80,8 @@ def _stop_all_exploratory_compute(zo: Any) -> dict[str, Any]:
                     pass
         else:
             try:
-                zo_call(zo, "zo.machine.stop", {"machine_id": mid})
+                mcur = zo_call(zo, "zo.machine.get", {"machine_id": mid})
+                zo_call(zo, "zo.machine.stop", {"machine_id": mid, "expected_revision": mcur["revision"]})
                 stopped_cloud.append(mid)
             except Exception:
                 pass
@@ -101,7 +102,17 @@ def _pause_watchdog(zo: Any) -> None:
             zo_call(
                 zo,
                 "zo.schedule.update",
-                {"schedule_id": WATCHDOG_SCHEDULE_ID, "expected_revision": cur["revision"], "lifecycle": "paused"},
+                {
+                    "schedule_id": WATCHDOG_SCHEDULE_ID,
+                    "expected_revision": cur["revision"],
+                    "display_name": cur["display_name"],
+                    "description": cur.get("description") or "",
+                    "rrule": cur["rrule"],
+                    "start_at": cur["start_at"],
+                    "timezone": cur["timezone"],
+                    "data": cur.get("data") or {},
+                    "lifecycle": "paused",
+                },
             )
     except Exception:
         pass
@@ -254,7 +265,7 @@ def finalize_certification(zo: Any, inp: dict[str, Any]) -> dict[str, Any]:
             {
                 "workspace_id": WORKSPACE_ID,
                 "title": f"HUTTER PRIZE 1% THRESHOLD CERTIFIED: {total_size_s:,} bytes — Fleet Halted",
-                "description": (
+                "body": (
                     f"Branch `{branch_id}` passed clean-cloud air-gapped Rung 3 certification (`{cert_id}`) and "
                     f"`Rule & Code Auditor` with **{total_size_s:,} bytes** (below `99,420,425` B). "
                     f"Watchdog paused, all exploratory cloud VMs stopped, and local worker PIDs terminated."

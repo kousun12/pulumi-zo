@@ -1369,7 +1369,7 @@ const watchdogTickSub = new ZoSubscription(
     auth,
     displayName: `Watchdog Schedule -> Event Router (${stackName})`,
     eventId: "event_zo_schedule_due_v1",
-    filter: { op: "eq", path: "/data/role", value: "hutter-portfolio-watchdog" },
+    filter: { op: "eq", path: "/data/schedule_id", value: watchdogSchedule.scheduleId },
     handlerResourceType: "function",
     handlerResourceId: eventRouterFn.functionId,
     handlerEntrypoint: "invoke",

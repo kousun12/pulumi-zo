@@ -312,7 +312,7 @@ def evaluate_rung2(zo: Any, inp: dict[str, Any]) -> dict[str, Any]:
             {
                 "workspace_id": WORKSPACE_ID,
                 "title": f"SOTA BEATEN: {total_s:,} bytes (-{below_sota:,} B below record; {to_prize:,} B to 1% prize)",
-                "description": (
+                "body": (
                     f"Branch `{branch_id}` compressed `enwik9` to **{total_s:,} bytes** (beating July 2026 SOTA "
                     f"`100,424,672` B by `{below_sota:,}` B). Remaining distance to the 1% prize bar (`99,420,425` B): "
                     f"**`{to_prize:,}` bytes**. Fleet stays running full speed while background Rung 3 cold verification seals this snapshot."

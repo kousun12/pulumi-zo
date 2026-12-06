@@ -61,17 +61,39 @@ zo database execute "${ZO_FLAGS[@]}" --workspace "$WORKSPACE_ID" \
   --input "$(python3 -c 'import json,sys; print(json.dumps({"database_id":sys.argv[1],"statements":[{"sql":"update campaign_config set cert_vault_folder_id = $1, updated_at = now() where id = '\''default'\''","params":[sys.argv[2]]}]}))' "$DATABASE_ID" "$VAULT_FOLDER_ID")" \
   --version 1 --json >/dev/null
 
+invoke_and_wait() {
+  local fn_id="$1"
+  local input_json="$2"
+  local started run_id out state
+  started="$(zo function invoke "${ZO_FLAGS[@]}" --workspace "$WORKSPACE_ID" \
+    --input "{\"function_id\":\"${fn_id}\",\"contract_version\":1,\"mode\":\"background\",\"input\":${input_json}}" \
+    --version 1 --json)"
+  run_id="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print(d.get("run_id") or d.get("id") or "")' "$started")"
+  for _ in $(seq 1 90); do
+    out="$(zo rpc zo.function.get_run "${ZO_FLAGS[@]}" --workspace "$WORKSPACE_ID" \
+      --input "{\"function_id\":\"${fn_id}\",\"run_id\":\"${run_id}\"}" --json)"
+    state="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print(d.get("state") or d.get("status") or "")' "$out")"
+    if [[ "$state" == "succeeded" ]]; then
+      echo "$out"
+      return 0
+    fi
+    if [[ "$state" == "failed" || "$state" == "cancelled" || "$state" == "timed_out" ]]; then
+      echo "$out" >&2
+      return 1
+    fi
+    sleep 2
+  done
+  echo "Timed out waiting for function run ${run_id}" >&2
+  return 1
+}
+
 # 3. Auto-discover online enrolled workstations (e.g., Threadripper Pro) & cloud quotas
 echo "==> 3/4 Discovering enrolled workstations and cloud quota headroom..."
-zo function invoke "${ZO_FLAGS[@]}" --workspace "$WORKSPACE_ID" \
-  --input "{\"function_id\":\"${ORCH_FN_ID}\",\"contract_version\":1,\"mode\":\"direct\",\"input\":{\"action\":\"sync_compute_inventory\"}}" \
-  --version 1 --json
+invoke_and_wait "${ORCH_FN_ID}" '{"action":"sync_compute_inventory"}'
 
 # 4. Run Phase 0 zero-key public research harvest
 echo "==> 4/4 Running Phase 0 public research harvest..."
-zo function invoke "${ZO_FLAGS[@]}" --workspace "$WORKSPACE_ID" \
-  --input "{\"function_id\":\"${ORCH_FN_ID}\",\"contract_version\":1,\"mode\":\"direct\",\"input\":{\"action\":\"harvest_research\"}}" \
-  --version 1 --json
+invoke_and_wait "${ORCH_FN_ID}" '{"action":"harvest_research"}'
 
 echo ""
 echo "Bootstrap complete. Remaining imperative verification before enabling the watchdog:"
