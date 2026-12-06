@@ -205,6 +205,9 @@ export class ZoEvent extends pulumi.dynamic.Resource {
  * ZoSubscription
  * ========================================================================== */
 
+/** Built-in Zo event ID emitted whenever a `ZoSchedule` fires (`zo.events.schedule.due@v1`). */
+export const SCHEDULE_DUE_EVENT_ID = "event_zo_schedule_due_v1";
+
 export interface ZoSubscriptionArgs {
   auth?: pulumi.Input<ZoAuthConfig>;
   displayName: pulumi.Input<string>;
@@ -221,6 +224,8 @@ export interface ZoSubscriptionArgs {
   filter?: pulumi.Input<Record<string, unknown>>;
   agentPriority?: pulumi.Input<"queue" | "steer" | "interrupt">;
   agentSessionPolicy?: pulumi.Input<"new" | "fixed" | "per_conversation">;
+  /** Up to 4,096 characters of trigger-specific instructions delivered alongside each event to an Agent handler. */
+  agentInstructions?: pulumi.Input<string>;
   lifecycle?: pulumi.Input<"active" | "paused">;
   tags?: pulumi.Input<pulumi.Input<string>[]>;
   tag?: pulumi.Input<string>;
@@ -246,6 +251,7 @@ const subscriptionProvider: pulumi.dynamic.ResourceProvider = {
       filter: o.filter || null,
       agentPriority: o.agentPriority || null,
       agentSessionPolicy: o.agentSessionPolicy || null,
+      agentInstructions: o.agentInstructions || null,
       lifecycle: o.lifecycle || "active",
     });
     return {
@@ -257,6 +263,7 @@ const subscriptionProvider: pulumi.dynamic.ResourceProvider = {
   async create(inputs) {
     const { client, workspaceId } = await getZoClient(inputs.auth);
     const tags = normalizeTags(inputs.tags, inputs.tag);
+    const desiredLifecycle = inputs.lifecycle || "active";
 
     let sub: any = null;
     if (inputs.adoptExisting) {
@@ -291,15 +298,49 @@ const subscriptionProvider: pulumi.dynamic.ResourceProvider = {
         ...(inputs.filter ? { filter: inputs.filter } : {}),
         ...(inputs.agentPriority ? { agent_priority: inputs.agentPriority } : {}),
         ...(inputs.agentSessionPolicy ? { agent_session_policy: inputs.agentSessionPolicy } : {}),
+        ...(inputs.agentInstructions ? { agent_instructions: inputs.agentInstructions } : {}),
       });
     }
     if (tags.length > 0) {
       await assignTagsSafe(client, workspaceId, "subscription", sub.id, tags);
     }
+    if (desiredLifecycle === "paused") {
+      const cur = await client.call("zo.subscription.get", { subscription_id: sub.id });
+      if (cur.lifecycle !== "paused") {
+        await client.call("zo.subscription.update", {
+          subscription_id: sub.id,
+          expected_revision: cur.revision,
+          display_name: inputs.displayName,
+          description: inputs.description || "",
+          handler_resource_type: inputs.handlerResourceType,
+          ...(inputs.handlerResourceId ? { handler_resource_id: inputs.handlerResourceId } : {}),
+          ...(inputs.workflowId ? { workflow_id: inputs.workflowId } : {}),
+          ...(inputs.agentId ? { agent_id: inputs.agentId } : {}),
+          ...(inputs.handlerEntrypoint ? { handler_entrypoint: inputs.handlerEntrypoint } : {}),
+          ...(inputs.inputContractVersion !== undefined
+            ? { input_contract_version: inputs.inputContractVersion }
+            : {}),
+          ...(inputs.inputContractKind ? { input_contract_kind: inputs.inputContractKind } : {}),
+          ...(inputs.executionPrincipalId
+            ? { execution_principal_id: inputs.executionPrincipalId }
+            : {}),
+          ...(inputs.filter ? { filter: inputs.filter } : {}),
+          ...(inputs.agentPriority ? { agent_priority: inputs.agentPriority } : {}),
+          ...(inputs.agentSessionPolicy ? { agent_session_policy: inputs.agentSessionPolicy } : {}),
+          ...(inputs.agentInstructions ? { agent_instructions: inputs.agentInstructions } : {}),
+          lifecycle: "paused",
+        });
+      }
+    }
 
     return {
       id: sub.id,
-      outs: { ...inputs, description: inputs.description || "", subscriptionId: sub.id },
+      outs: stripUndefined({
+        ...inputs,
+        description: inputs.description || "",
+        lifecycle: desiredLifecycle,
+        subscriptionId: sub.id,
+      }),
     };
   },
 
@@ -329,7 +370,15 @@ const subscriptionProvider: pulumi.dynamic.ResourceProvider = {
         inputContractVersion: cur.input_contract_version ?? props?.inputContractVersion,
         inputContractKind: cur.input_contract_kind ?? props?.inputContractKind,
         executionPrincipalId:
-          cur.execution_principal_id ?? cur.execution_principal?.id ?? props?.executionPrincipalId,
+          hType === "agent"
+            ? undefined
+            : (cur.execution_principal_id ?? cur.execution_principal?.id ?? props?.executionPrincipalId),
+        filter: cur.filter ?? props?.filter,
+        agentPriority: hType === "agent" ? (cur.agent_priority ?? props?.agentPriority) : undefined,
+        agentSessionPolicy:
+          hType === "agent" ? (cur.agent_session_policy ?? props?.agentSessionPolicy) : undefined,
+        agentInstructions:
+          hType === "agent" ? (cur.agent_instructions ?? props?.agentInstructions) : undefined,
         lifecycle: cur.lifecycle || props?.lifecycle || "active",
       });
       return { id: cur.id, props: refreshed };
@@ -359,6 +408,9 @@ const subscriptionProvider: pulumi.dynamic.ResourceProvider = {
       ...(news.inputContractKind ? { input_contract_kind: news.inputContractKind } : {}),
       ...(news.executionPrincipalId ? { execution_principal_id: news.executionPrincipalId } : {}),
       ...(news.filter !== undefined ? { filter: news.filter } : {}),
+      ...(news.agentPriority ? { agent_priority: news.agentPriority } : {}),
+      ...(news.agentSessionPolicy ? { agent_session_policy: news.agentSessionPolicy } : {}),
+      ...(news.agentInstructions !== undefined ? { agent_instructions: news.agentInstructions } : {}),
       lifecycle,
     });
     return {

@@ -33,6 +33,7 @@ export {
   resolveWorkspaceOwnersGroupId,
 } from "./resources/identity";
 export {
+  SCHEDULE_DUE_EVENT_ID,
   ZoEvent,
   ZoEventArgs,
   ZoSchedule,

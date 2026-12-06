@@ -1,0 +1,8 @@
+name: zo-self-maintaining-documentation
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+description: Self-maintaining documentation system keeping workspace runbooks and product docs current from daily sweeps and release webhooks
+backend:
+  url: file://../../.pulumi-state

@@ -1,8 +1,8 @@
 {
-  "name": "living-workspace-atlas",
+  "name": "self-maintaining-documentation",
   "version": "0.1.0",
   "private": true,
-  "description": "Self-maintaining Living Workspace Atlas backed by a daily Librarian Agent and a KB-hosted ZoWebsite.",
+  "description": "Self-maintaining documentation system: daily workspace sweep + release webhook + read-only PR reader -> Markdown-first Knowledge + optional authenticated Website.",
   "main": "index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",

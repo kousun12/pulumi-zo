@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Workspace Docs — Self-Maintaining Manual</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="kicker">SELF-MAINTAINING DOCUMENTATION · OPTIONAL AUTHENTICATED PORTAL</div>
+      <h1>Workspace &amp; Product Manual</h1>
+      <p class="lede">
+        Optional browsable view over your Markdown-first Knowledge manual — reconciled daily from workspace logs and updated in place as releases ship, without giving the Docs Agent write access to production.
+      </p>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <span class="pill ok">Daily sweep</span>
+        <h2>Operations Runbook</h2>
+        <p>Active schedules, automations, agents, databases, owners, and silent drift reconciled against <code>CHECKPOINT.json</code> each morning.</p>
+      </article>
+      <article class="card">
+        <span class="pill ok">Release webhook</span>
+        <h2>Product Field Guide</h2>
+        <p>How the product works, core contracts, defaults, and limits — rewritten in place when shipped PRs change real behavior.</p>
+      </article>
+      <article class="card">
+        <span class="pill ok">Living memory</span>
+        <h2>Decisions &amp; Open Tensions</h2>
+        <p>Why things were built this way, team preferences, and unresolved trade-offs pruned as soon as they settle.</p>
+      </article>
+    </section>
+
+    <footer>
+      Served directly from Knowledge via an authenticated <code>ZoWebsite (kind: "kb")</code> — zero idle compute, zero build step.
+    </footer>
+  </div>
+</body>
+</html>

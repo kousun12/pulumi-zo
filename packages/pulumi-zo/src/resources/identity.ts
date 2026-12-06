@@ -130,7 +130,8 @@ export interface ZoGrantArgs {
   assigneeType: pulumi.Input<ZoGrantAssigneeType>;
   assigneeId: pulumi.Input<string>;
   scopeType: pulumi.Input<ZoGrantScopeType>;
-  scopeId: pulumi.Input<string>;
+  /** Target resource ID. Optional when `scopeType` is `"workspace"` (defaults to the active workspace ID). */
+  scopeId?: pulumi.Input<string>;
   policyIds?: pulumi.Input<pulumi.Input<string>[]>;
   roleIds?: pulumi.Input<pulumi.Input<string>[]>;
   boundaryPolicyIds?: pulumi.Input<pulumi.Input<string>[]>;
@@ -146,7 +147,9 @@ const grantProvider: pulumi.dynamic.ResourceProvider = {
     if (olds.assigneeType !== news.assigneeType) replaces.push("assigneeType");
     if (olds.assigneeId !== news.assigneeId) replaces.push("assigneeId");
     if (olds.scopeType !== news.scopeType) replaces.push("scopeType");
-    if (olds.scopeId !== news.scopeId) replaces.push("scopeId");
+    const oldScopeId = olds.scopeId ?? olds.resolvedScopeId;
+    const newScopeId = news.scopeId ?? (news.scopeType === "workspace" ? oldScopeId : undefined);
+    if (oldScopeId !== newScopeId) replaces.push("scopeId");
     if (replaces.length > 0) {
       return { changes: true, replaces, deleteBeforeReplace: true };
     }
@@ -167,10 +170,14 @@ const grantProvider: pulumi.dynamic.ResourceProvider = {
   },
 
   async create(inputs) {
-    const { client } = await getZoClient(inputs.auth);
+    const { client, workspaceId } = await getZoClient(inputs.auth);
+    const scopeId = inputs.scopeId || (inputs.scopeType === "workspace" ? workspaceId : "");
+    if (!scopeId) {
+      throw new Error(`ZoGrant requires scopeId when scopeType is "${inputs.scopeType}".`);
+    }
     const payload: Record<string, unknown> = {
       assignee: { type: inputs.assigneeType, id: inputs.assigneeId },
-      scope: { type: inputs.scopeType, id: inputs.scopeId },
+      scope: { type: inputs.scopeType, id: scopeId },
       ...(inputs.policyIds ? { policy_ids: [...inputs.policyIds].sort() } : {}),
       ...(inputs.roleIds ? { role_ids: [...inputs.roleIds].sort() } : {}),
       ...(inputs.boundaryPolicyIds
@@ -188,6 +195,7 @@ const grantProvider: pulumi.dynamic.ResourceProvider = {
       id: grantId,
       outs: stripUndefined({
         ...inputs,
+        resolvedScopeId: scopeId,
         ...(inputs.policyIds ? { policyIds: [...inputs.policyIds].sort() } : {}),
         ...(inputs.roleIds ? { roleIds: [...inputs.roleIds].sort() } : {}),
         ...(inputs.boundaryPolicyIds
@@ -203,13 +211,15 @@ const grantProvider: pulumi.dynamic.ResourceProvider = {
     try {
       const cur = await client.call("zo.grant.get", { grant_id: id });
       if (cur?.revoked_at) return {};
+      const resolvedScopeId = cur.scope?.id || props?.resolvedScopeId || props?.scopeId;
       const refreshed = stripUndefined({
         ...props,
         grantId: cur.id,
         assigneeType: cur.assignee?.type || props?.assigneeType,
         assigneeId: cur.assignee?.id || props?.assigneeId,
         scopeType: cur.scope?.type || props?.scopeType,
-        scopeId: cur.scope?.id || props?.scopeId,
+        ...(props?.scopeId !== undefined ? { scopeId: resolvedScopeId } : {}),
+        resolvedScopeId,
         ...(Array.isArray(cur.policy_ids) && cur.policy_ids.length > 0
           ? { policyIds: [...cur.policy_ids].sort() }
           : {}),
@@ -227,14 +237,19 @@ const grantProvider: pulumi.dynamic.ResourceProvider = {
     }
   },
 
-  async update(id, _olds, news) {
-    const { client } = await getZoClient(news.auth);
+  async update(id, olds, news) {
+    const { client, workspaceId } = await getZoClient(news.auth);
+    const scopeId =
+      news.scopeId || (news.scopeType === "workspace" ? olds.resolvedScopeId || workspaceId : "");
+    if (!scopeId) {
+      throw new Error(`ZoGrant requires scopeId when scopeType is "${news.scopeType}".`);
+    }
     const cur = await client.call("zo.grant.get", { grant_id: id });
     await client.call("zo.grant.update", {
       grant_id: id,
       expected_revision: cur.revision,
       assignee: { type: news.assigneeType, id: news.assigneeId },
-      scope: { type: news.scopeType, id: news.scopeId },
+      scope: { type: news.scopeType, id: scopeId },
       ...(news.policyIds ? { policy_ids: [...news.policyIds].sort() } : {}),
       ...(news.roleIds ? { role_ids: [...news.roleIds].sort() } : {}),
       ...(news.boundaryPolicyIds
@@ -246,6 +261,7 @@ const grantProvider: pulumi.dynamic.ResourceProvider = {
     return {
       outs: stripUndefined({
         ...news,
+        resolvedScopeId: scopeId,
         ...(news.policyIds ? { policyIds: [...news.policyIds].sort() } : {}),
         ...(news.roleIds ? { roleIds: [...news.roleIds].sort() } : {}),
         ...(news.boundaryPolicyIds
@@ -257,13 +273,15 @@ const grantProvider: pulumi.dynamic.ResourceProvider = {
   },
 
   async delete(id, props) {
-    const { client } = await getZoClient(props.auth);
+    const { client, workspaceId } = await getZoClient(props.auth);
+    const scopeId =
+      props.resolvedScopeId || props.scopeId || (props.scopeType === "workspace" ? workspaceId : "");
     try {
       const cur = await client.call("zo.grant.get", { grant_id: id });
       if (cur?.revoked_at) return;
       await client.call("zo.grant.revoke", {
         grant_id: id,
-        scope: { type: props.scopeType, id: props.scopeId },
+        scope: { type: props.scopeType, id: scopeId },
         expected_revision: cur.revision,
       });
     } catch (err) {

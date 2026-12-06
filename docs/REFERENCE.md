@@ -10,12 +10,16 @@ This reference covers every Zo primitive wrapped by `@zo/pulumi`, how the provid
 | `ZoFolder` | `zo:Folder` | Yes | Yes | Yes | Replace | Yes | `zo.kb.list` refresh + purges trashed children before delete |
 | `ZoKnowledgeFile` | `zo:KnowledgeFile` | Yes | Yes | Yes | Yes | Yes | Live text read on refresh; supports `preserveIfModified` & `purgeOnDelete` |
 | `ZoServiceAccount` | `zo:ServiceAccount` | Yes | Yes | Yes | Replace | Yes | Least-privilege runtime identity for event & schedule subscriptions |
+<<<<<<< Updated upstream
 | `ZoGroup` | `zo:Group` | Yes | Yes | Yes | Yes | Yes | Workspace groups for department compartments and role scoping |
 | `ZoGroupMember` | `zo:GroupMember` | Yes | Yes | Yes | Replace | Yes | Conflict-retried principal membership (`user`, `service_account`, `agent`, `function`, `workflow`, `machine`) |
 | `ZoPolicy` | `zo:Policy` | Yes | Yes | Yes | Yes | Yes | Custom Cedar `permit` / `forbid` policies with `@id` templates and optional approval profiles |
 | `ZoGrant` | `zo:Grant` | Yes | Yes | Yes | Yes | Yes | Full RBAC lifecycle (`zo.grant.update` / `revoke`), `boundaryPolicyIds`, machine assignees, connection/image scopes, and `acknowledgeBoundAccounts` |
+=======
+| `ZoGrant` | `zo:Grant` | Yes | Yes | Yes | Yes | Yes | Full RBAC lifecycle (`zo.grant.update` / `revoke`), workspace-default `scopeId`, `resolveWorkspaceId`, machine assignees, connection/image scopes, and `acknowledgeBoundAccounts` |
+>>>>>>> Stashed changes
 | `ZoEvent` | `zo:Event` | Yes | Yes | Yes | Yes | Yes | Typed CloudEvent schemas; auto-bumps `@vN` on retired-version 409 (`autoBumpVersion`) |
-| `ZoSubscription` | `zo:Subscription` | Yes | Yes | Yes | Yes | Yes | Supports `exact_event`, `generic_envelope`, filters, and `active`/`paused` lifecycle |
+| `ZoSubscription` | `zo:Subscription` | Yes | Yes | Yes | Yes | Yes | Supports `exact_event`, `generic_envelope`, filters, `agentInstructions`, `agentSessionPolicy`, `SCHEDULE_DUE_EVENT_ID`, and `active`/`paused` lifecycle |
 | `ZoSchedule` | `zo:Schedule` | Yes | Yes | Yes | Yes | Yes | In-place `rrule`, `data`, and `paused`/`active` lifecycle updates |
 | `ZoFunction` | `zo:Function` | Yes | Yes | Yes | Yes | Yes | Deterministic ZIP SHA-256, `credentialSlots`; rebuilds only on code or `runtimeConfig` diff |
 | `ZoAgent` | `zo:Agent` | Yes | Yes | Yes | Yes | Yes | Model, reasoning, `systemPrompt`, `contextFiles`, `skillFiles`, live drift refresh |

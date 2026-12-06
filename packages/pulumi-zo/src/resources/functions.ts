@@ -19,10 +19,10 @@ export interface ZoFunctionEntrypoint {
 }
 
 export interface ZoFunctionCredentialSlot {
-  name: string;
-  definitionId: string;
-  definitionSlot?: string | null;
-  connectionId?: string | null;
+  name: pulumi.Input<string>;
+  definitionId: pulumi.Input<string>;
+  definitionSlot?: pulumi.Input<string | null>;
+  connectionId?: pulumi.Input<string | null>;
 }
 
 export interface ZoFunctionArgs {

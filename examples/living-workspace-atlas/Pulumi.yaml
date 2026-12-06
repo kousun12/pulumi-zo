@@ -1,8 +1,0 @@
-name: zo-living-workspace-atlas
-runtime:
-  name: nodejs
-  options:
-    typescript: true
-description: Daily self-maintaining workspace librarian and live zero-compute Knowledge Atlas website
-backend:
-  url: file://../../.pulumi-state

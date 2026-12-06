@@ -73,7 +73,7 @@ This repository includes eleven complete, standalone blueprints spanning a full 
 | [**Personal Coder Machine**](examples/personal-coder/README.md) | Uses the reusable `PersonalCoder` component (protected by default) to build a cloneable, serverless dev machine pre-signed into your Claude, Codex, and Antigravity CLIs, save a filesystem snapshot image, and inject scoped GitHub access strictly at the outbound proxy. |
 | [**Incident Triage Console**](examples/incident-triage-demo/README.md) | Turns production alerts into runbook-grounded diagnoses in Postgres, shown on a live web console *(end-to-end verified with helper script)*. |
 | [**Shared Slack Bridge**](examples/slack-agent-bridge/README.md) | Uses the reusable `SlackAgentBridge` component to give any agent a signed Slack front door and persistent thread memory in 6 lines of code. |
-| [**Living Workspace Atlas**](examples/living-workspace-atlas/README.md) | Runs a daily read-only Librarian Agent that keeps an operator map of your workspace up to date on a zero-compute Knowledge site. |
+| [**Self-Maintaining Documentation**](examples/self-maintaining-documentation/README.md) | Keeps workspace runbooks and product docs current automatically from daily workspace sweeps and release webhooks—with a read-only PR reader, closed Markdown chapters, clarifying tasks, and an optional authenticated Website. |
 | [**Gated Release Pipeline**](examples/gated-release-pipeline/README.md) | Pins human-approved specs, judges PRs cold against the spec, serializes releases behind a halt switch, and watches post-deploy health. |
 | [**Support Desk & Learning Loop**](examples/support-triage-and-learning/README.md) | Answers routine customer questions, turns delicate threads into human review tasks with draft replies, and learns from human edits every Monday. |
 | [**Governed Analytics Hub**](examples/governed-analytics-hub/README.md) | Pairs human-reviewed metric definitions with daily data checks, a strictly read-only Data Analyst Agent, and a standing KPI dashboard. |
@@ -93,8 +93,8 @@ All examples are preconfigured (`backend.url: file://../../.pulumi-state` in eac
 # 1. Install and build once at the repo root
 npm install && npm run build
 
-# 2. Pick any example folder (e.g. living-workspace-atlas, slack-agent-bridge, incident-triage-demo)
-cd examples/living-workspace-atlas
+# 2. Pick any example folder (e.g. self-maintaining-documentation, slack-agent-bridge, incident-triage-demo)
+cd examples/self-maintaining-documentation
 
 # Optional: skip the local state passphrase prompt
 export PULUMI_CONFIG_PASSPHRASE=""
