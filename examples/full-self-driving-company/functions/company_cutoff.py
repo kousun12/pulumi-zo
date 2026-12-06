@@ -90,7 +90,17 @@ def _pause_lane(zo: Any, lane: str | None, reason: str, create_task: bool = True
                     zo_call(
                         zo,
                         "zo.schedule.update",
-                        {"schedule_id": sid, "expected_revision": cur["revision"], "lifecycle": "paused"},
+                        {
+                            "schedule_id": sid,
+                            "expected_revision": cur["revision"],
+                            "display_name": cur["display_name"],
+                            "description": cur.get("description") or "",
+                            "rrule": cur["rrule"],
+                            "start_at": cur["start_at"],
+                            "timezone": cur["timezone"],
+                            "data": cur.get("data") or {},
+                            "lifecycle": "paused",
+                        },
                     )
                     paused_schedules.append(sid)
             except Exception:
@@ -104,7 +114,7 @@ def _pause_lane(zo: Any, lane: str | None, reason: str, create_task: bool = True
                 {
                     "workspace_id": WORKSPACE_ID,
                     "title": f"Company Cutoff tripped ({lane or 'workspace'})",
-                    "description": f"Zero-LLM guard paused `{lane or 'all lanes'}`.\n\nReason: {reason}",
+                    "body": f"Zero-LLM guard paused `{lane or 'all lanes'}`.\n\nReason: {reason}",
                     "status": "ready",
                 },
             )

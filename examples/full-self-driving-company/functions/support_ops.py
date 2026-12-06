@@ -114,7 +114,7 @@ def handler(data: dict[str, Any], context: Any) -> dict[str, Any]:
             {
                 "workspace_id": WORKSPACE_ID,
                 "title": f"Support escalation: {ticket_id}",
-                "description": f"Human review required (PII omitted; inspect inside support compartment).\n\nReason: {reason}",
+                "body": f"Human review required (PII omitted; inspect inside support compartment).\n\nReason: {reason}",
                 "status": "ready",
             },
         )
