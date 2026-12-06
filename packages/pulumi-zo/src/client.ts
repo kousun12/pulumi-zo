@@ -1,9 +1,9 @@
 /**
- * Core Zo System API client loader and deterministic packaging helpers for `@zo/pulumi`.
+ * Core Zo Cloud API client loader and deterministic packaging helpers for `@zo/pulumi`.
  *
  * IMPORTANT: Pulumi dynamic providers serialize method closures into a separate Node
  * worker process. Every helper exported here avoids top-level native/ESM state and
- * loads Node built-ins / `@zocomputer/system-api/node` lazily inside function bodies
+ * loads Node built-ins / `zo-cloud/node` lazily inside function bodies
  * so closure serialization is 100% self-contained.
  */
 
@@ -39,7 +39,7 @@ export function defaultAuth(namespace = "zo"): ZoAuthConfig {
 }
 
 /**
- * Lazily construct an authenticated Zo System API client backed by `@zocomputer/system-api/node`.
+ * Lazily construct an authenticated Zo Cloud API client backed by `zo-cloud/node`.
  * Uses a runtime dynamic `import()` wrapper so TypeScript CommonJS output never rewrites ESM imports.
  */
 export async function getZoClient(
@@ -48,7 +48,7 @@ export async function getZoClient(
   const dynamicImport = new Function("specifier", "return import(specifier)") as (
     specifier: string,
   ) => Promise<any>;
-  const sdkNode = await dynamicImport("@zocomputer/system-api/node");
+  const sdkNode = await dynamicImport("zo-cloud/node");
 
   const opts: Record<string, unknown> = {};
   const profile = auth?.profile || process.env.ZO_PROFILE;
@@ -70,18 +70,20 @@ export async function getZoClient(
   const client: ZoCallClient = {
     async call(action, input, options) {
       let lastErr: unknown;
-      for (let attempt = 0; attempt < 6; attempt++) {
+      for (let attempt = 0; attempt < 8; attempt++) {
         try {
           return await rawClient.call(action, input, options);
         } catch (err: any) {
           lastErr = err;
           const code = String(err?.code || "");
+          const detailReason = String(err?.details?.reason || "");
           const retryAfter = Number(err?.retryAfterSeconds || 0);
           const isRetryable =
             retryableCodes.has(code) ||
-            (code === "conflict" && action.endsWith(".assign")) ||
+            (code === "conflict" &&
+              (action.endsWith(".assign") || detailReason === "concurrent_write")) ||
             Number(err?.httpStatus || 0) >= 500;
-          if (!isRetryable || attempt === 5) {
+          if (!isRetryable || attempt === 7) {
             const detailStr = err?.details ? ` details=${JSON.stringify(err.details)}` : "";
             const wrapped = new Error(`${action} failed [${code || "error"}]: ${err?.message || err}${detailStr}`);
             (wrapped as any).code = code;
@@ -100,7 +102,7 @@ export async function getZoClient(
   let workspaceId = requestedWorkspaceId || "";
   if (!workspaceId) {
     // Resolve the profile's currently selected workspace via `zo context show --json`
-    // (the same mechanism `@zocomputer/system-api/node` uses internally).
+    // (the same mechanism `zo-cloud/node` uses internally).
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const cp = require("node:child_process") as typeof import("node:child_process");
     const ctxArgs = ["context", "show", "--json"];
@@ -363,69 +365,8 @@ export const GENERIC_OUTPUT_SCHEMA: Record<string, unknown> = {
 
 /** Standard Zo CloudEvents 1.0 generic_envelope input schema for event-handler Functions. */
 export const GENERIC_ENVELOPE_SCHEMA: Record<string, unknown> = {
+  type: "object",
   additionalProperties: false,
-  description: "Zo CloudEvents 1.0 generic event envelope.",
-  properties: {
-    specversion: { const: "1.0", title: "Specversion", type: "string" },
-    id: { maxLength: 200, minLength: 1, title: "Id", type: "string" },
-    source: {
-      maxLength: 259,
-      minLength: 1,
-      pattern: "^urn:zo:workspace:[^:/]{1,200}:producer:[a-z][a-z0-9_]{0,31}$",
-      title: "Source",
-      type: "string",
-    },
-    type: {
-      maxLength: 200,
-      minLength: 1,
-      pattern:
-        "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.events\\.[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*@v[1-9][0-9]{0,8}$",
-      title: "Type",
-      type: "string",
-    },
-    subject: {
-      anyOf: [{ maxLength: 200, minLength: 1, type: "string" }, { type: "null" }],
-      default: null,
-      title: "Subject",
-    },
-    time: {
-      pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?Z$",
-      title: "Time",
-      type: "string",
-    },
-    datacontenttype: { const: "application/json", title: "Datacontenttype", type: "string" },
-    dataschema: {
-      anyOf: [
-        { pattern: "^urn:zo:event-contract:sha256:[0-9a-f]{64}$", type: "string" },
-        { type: "null" },
-      ],
-      default: null,
-      title: "Dataschema",
-    },
-    workspaceid: { maxLength: 200, minLength: 1, title: "Workspaceid", type: "string" },
-    eventdefinitionid: {
-      maxLength: 200,
-      minLength: 1,
-      title: "Eventdefinitionid",
-      type: "string",
-    },
-    causationid: {
-      anyOf: [{ maxLength: 200, minLength: 1, type: "string" }, { type: "null" }],
-      default: null,
-      title: "Causationid",
-    },
-    correlationid: {
-      anyOf: [{ maxLength: 200, minLength: 1, type: "string" }, { type: "null" }],
-      default: null,
-      title: "Correlationid",
-    },
-    causaldepth: { default: 0, maximum: 16, minimum: 0, title: "Causaldepth", type: "integer" },
-    data: {
-      additionalProperties: { "x-zo-json-value": true },
-      title: "Data",
-      type: "object",
-    },
-  },
   required: [
     "specversion",
     "id",
@@ -437,6 +378,35 @@ export const GENERIC_ENVELOPE_SCHEMA: Record<string, unknown> = {
     "eventdefinitionid",
     "data",
   ],
-  title: "EventEnvelope",
-  type: "object",
+  properties: {
+    specversion: { type: "string" },
+    id: { type: "string" },
+    source: { type: "string" },
+    type: { type: "string" },
+    subject: {
+      anyOf: [{ type: "string" }, { type: "null" }],
+      default: null,
+    },
+    time: { type: "string" },
+    datacontenttype: { type: "string" },
+    dataschema: {
+      anyOf: [{ type: "string" }, { type: "null" }],
+      default: null,
+    },
+    workspaceid: { type: "string" },
+    eventdefinitionid: { type: "string" },
+    causationid: {
+      anyOf: [{ type: "string" }, { type: "null" }],
+      default: null,
+    },
+    correlationid: {
+      anyOf: [{ type: "string" }, { type: "null" }],
+      default: null,
+    },
+    causaldepth: { type: "integer", default: 0 },
+    data: {
+      type: "object",
+      additionalProperties: { "x-zo-json-value": true },
+    },
+  },
 };

@@ -198,7 +198,6 @@ async function deployFunctionCode(
     function_id: functionId,
     source_id: sourceId,
     requirements,
-    build_config: {},
   });
   const buildId: string = bld.build_id || bld.id;
 

@@ -19,9 +19,18 @@ export {
   ZoGrantArgs,
   ZoGrantAssigneeType,
   ZoGrantScopeType,
+  ZoGroup,
+  ZoGroupArgs,
+  ZoGroupMember,
+  ZoGroupMemberArgs,
+  ZoGroupMemberType,
+  ZoPolicy,
+  ZoPolicyArgs,
   ZoServiceAccount,
   ZoServiceAccountArgs,
+  resolveWorkspaceId,
   resolveWorkspaceMembersGroupId,
+  resolveWorkspaceOwnersGroupId,
 } from "./resources/identity";
 export {
   ZoEvent,

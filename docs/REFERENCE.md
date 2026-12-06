@@ -10,7 +10,10 @@ This reference covers every Zo primitive wrapped by `@zo/pulumi`, how the provid
 | `ZoFolder` | `zo:Folder` | Yes | Yes | Yes | Replace | Yes | `zo.kb.list` refresh + purges trashed children before delete |
 | `ZoKnowledgeFile` | `zo:KnowledgeFile` | Yes | Yes | Yes | Yes | Yes | Live text read on refresh; supports `preserveIfModified` & `purgeOnDelete` |
 | `ZoServiceAccount` | `zo:ServiceAccount` | Yes | Yes | Yes | Replace | Yes | Least-privilege runtime identity for event & schedule subscriptions |
-| `ZoGrant` | `zo:Grant` | Yes | Yes | Yes | Yes | Yes | Full RBAC lifecycle (`zo.grant.update` / `revoke`), machine assignees, connection/image scopes, and `acknowledgeBoundAccounts` |
+| `ZoGroup` | `zo:Group` | Yes | Yes | Yes | Yes | Yes | Workspace groups for department compartments and role scoping |
+| `ZoGroupMember` | `zo:GroupMember` | Yes | Yes | Yes | Replace | Yes | Conflict-retried principal membership (`user`, `service_account`, `agent`, `function`, `workflow`, `machine`) |
+| `ZoPolicy` | `zo:Policy` | Yes | Yes | Yes | Yes | Yes | Custom Cedar `permit` / `forbid` policies with `@id` templates and optional approval profiles |
+| `ZoGrant` | `zo:Grant` | Yes | Yes | Yes | Yes | Yes | Full RBAC lifecycle (`zo.grant.update` / `revoke`), `boundaryPolicyIds`, machine assignees, connection/image scopes, and `acknowledgeBoundAccounts` |
 | `ZoEvent` | `zo:Event` | Yes | Yes | Yes | Yes | Yes | Typed CloudEvent schemas; auto-bumps `@vN` on retired-version 409 (`autoBumpVersion`) |
 | `ZoSubscription` | `zo:Subscription` | Yes | Yes | Yes | Yes | Yes | Supports `exact_event`, `generic_envelope`, filters, and `active`/`paused` lifecycle |
 | `ZoSchedule` | `zo:Schedule` | Yes | Yes | Yes | Yes | Yes | In-place `rrule`, `data`, and `paused`/`active` lifecycle updates |
@@ -27,7 +30,7 @@ This reference covers every Zo primitive wrapped by `@zo/pulumi`, how the provid
 
 ## Authentication
 
-`@zo/pulumi` uses [`@zocomputer/system-api/node`](https://www.npmjs.com/package/@zocomputer/system-api) and stores zero credentials in code or Pulumi state:
+`@zo/pulumi` uses [`zo-cloud/node`](https://www.npmjs.com/package/zo-cloud) and stores zero credentials in code or Pulumi state:
 
 - **Local development:** Sign in once with `zo login --profile <name>` and configure `pulumi config set zo:profile <name>` (plus optional `zo:workspaceId`).
 - **CI / automation:** Set `ZO_CLOUD_ACCESS_TOKEN` and `ZO_WORKSPACE_ID` in the environment.

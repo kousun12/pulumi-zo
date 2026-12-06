@@ -1,7 +1,7 @@
 {
   "name": "@zo/pulumi",
   "version": "0.1.0",
-  "description": "Declarative Pulumi TypeScript Infrastructure-as-Code provider for the Zo Platform (@zocomputer/system-api), with a live multi-agent demo.",
+  "description": "Declarative Pulumi TypeScript Infrastructure-as-Code provider for Zo Cloud (zo-cloud), with live multi-agent examples.",
   "main": "packages/pulumi-zo/dist/index.js",
   "types": "packages/pulumi-zo/dist/index.d.ts",
   "files": [
@@ -19,7 +19,7 @@
     "clean": "rm -rf packages/pulumi-zo/dist"
   },
   "dependencies": {
-    "@zocomputer/system-api": "^0.4.1"
+    "zo-cloud": "^0.1.0"
   },
   "peerDependencies": {
     "@pulumi/pulumi": "^3.145.0"
