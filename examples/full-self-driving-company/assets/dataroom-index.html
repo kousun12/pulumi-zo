@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Investor &amp; Board Data Room</title>
+<style>
+  :root { --bg:#F3F2EE; --surface:#FAF9F6; --ink:#141413; --muted:#5E5C55; --rule:#D5D2C9; --accent:#1D56B8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }
+  main { max-width:860px; margin:0 auto; padding:3rem 1.5rem 4rem; }
+  .badge { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.74rem; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:600; }
+  h1 { font-size:2rem; letter-spacing:-.02em; margin:.4rem 0 .6rem; }
+  .lede { color:var(--muted); max-width:62ch; margin-bottom:2rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:1rem; }
+  .card { background:var(--surface); border:1px solid var(--rule); border-top:2px solid var(--ink); padding:1.1rem 1.2rem; }
+  .card h2 { font-size:1rem; margin:0 0 .35rem; }
+  .card p { font-size:.9rem; color:var(--muted); margin:0; }
+  .note { margin-top:2rem; padding:1rem 1.2rem; background:var(--surface); border:1px solid var(--rule); border-left:3px solid var(--accent); font-size:.88rem; color:var(--muted); }
+  code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.85em; }
+</style>
+</head>
+<body>
+<main>
+  <p class="badge">Scoped Compartment · Authenticated · Zero-Compute Static Route</p>
+  <h1>Investor &amp; Board Data Room</h1>
+  <p class="lede">Curated, founder-approved board memos, locked semantic KPI snapshots, and diligence Q&amp;A. Served directly from an isolated Knowledge folder with zero access to internal company chats, repositories, incidents, or raw customer PII.</p>
+  <div class="grid">
+    <div class="card">
+      <h2>Locked KPI Snapshots</h2>
+      <p>Aggregate ARR, retention, activation, and runway metrics exported exclusively from the owner-locked semantic SQL catalog.</p>
+    </div>
+    <div class="card">
+      <h2>Board Memos &amp; Deck</h2>
+      <p>Versioned executive updates written inside <code>/Fundraising</code> and published here only after founder approval.</p>
+    </div>
+    <div class="card">
+      <h2>Diligence Q&amp;A</h2>
+      <p>Sourced answers linked to exact KPI snapshot IDs, readable in a browser or from an investor's own agent harness via an expiring scoped key.</p>
+    </div>
+  </div>
+  <div class="note">
+    <strong>Access guarantee:</strong> External investor credentials are scoped solely to this folder with an explicit <code>expires_at</code> timestamp and boundary policy. All internal operational agents are blocked from editing or viewing unapproved drafts by Cedar <code>forbid</code> policy.
+  </div>
+</main>
+</body>
+</html>

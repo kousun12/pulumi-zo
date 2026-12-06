@@ -63,10 +63,11 @@ Change a runbook line or config value later, and Pulumi updates **only what chan
 
 ## Ready-to-Run Subsystems (`examples/`)
 
-This repository includes ten complete, standalone blueprints spanning autonomous scientific discovery, open-ended problem solving, engineering, personal coding environments, support, data, design, marketing, and internal operations. Each comes with a plain-English walkthrough, a visual flow diagram, and deployable Pulumi code:
+This repository includes eleven complete, standalone blueprints spanning a full multi-department autonomous company, scientific discovery, open-ended problem solving, engineering, personal coding environments, support, data, design, marketing, and internal operations. Each comes with a plain-English walkthrough, a visual flow diagram, and deployable Pulumi code:
 
 | Blueprint | What It Does |
 | --- | --- |
+| [**The Full Self-Driving Company**](examples/full-self-driving-company/README.md) | Canonical multi-department autonomous company uniting a gated software factory (SHA-256 specs, cold cross-family review, two-hop merge, after-deploy watch), support-to-engineering triage with a PII firewall, verified growth, and Cedar `forbid`-walled finance & fundraising vaults with an Investor Data Room and live `403` authority probes. |
 | [**Autonomous Hutter Prize Engine**](examples/hutter-prize-engine/README.md) | Stands up a 95-resource autonomous compression discovery engine (Postgres Pareto DAG, evolving skills & shared packages, enrolled workstation auto-discovery, conspicuous SOTA beacon `<100.42 MB`, and certified 1% prize halt `<99.42 MB`) alongside an explicit boundary guide for what stays imperative. |
 | [**Autonomous Goal Solver**](examples/autonomous-goal-solver/README.md) | Points one offline, event-driven loop of planners, right-sized worker machines, cold verifiers, locked decisions, living playbook distillation, failure triage, and automatic spend cutoffs at any open-ended goal until it passes. |
 | [**Personal Coder Machine**](examples/personal-coder/README.md) | Uses the reusable `PersonalCoder` component (protected by default) to build a cloneable, serverless dev machine pre-signed into your Claude, Codex, and Antigravity CLIs, save a filesystem snapshot image, and inject scoped GitHub access strictly at the outbound proxy. |
@@ -124,5 +125,5 @@ Add it directly from GitHub in your project's `package.json`:
 
 ## Going Deeper
 
-- **[Technical Reference (`docs/REFERENCE.md`)](docs/REFERENCE.md)** — Full list of all 16 supported Zo resources, the `PersonalCoder` and `SlackAgentBridge` components, authentication options, and concurrency/lifecycle design notes.
+- **[Technical Reference (`docs/REFERENCE.md`)](docs/REFERENCE.md)** — Full list of all 19 supported Zo resources (backed by `zo-cloud`), the `PersonalCoder` and `SlackAgentBridge` components, authentication options, and concurrency/lifecycle design notes.
 - **License:** [MIT](LICENSE)

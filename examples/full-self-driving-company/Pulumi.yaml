@@ -1,0 +1,8 @@
+name: zo-full-self-driving-company
+runtime:
+  name: nodejs
+  options:
+    typescript: true
+description: Canonical full self-driving company blueprint on Zo Cloud with four connected loops, six pace layers, Cedar forbid compartments, investor data room, and live 403 authority probes
+backend:
+  url: file://../../.pulumi-state
